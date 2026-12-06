@@ -12,6 +12,9 @@ to top up if not." One screen, two rows (Messaging, Mix), read-only.
   and the separate payer/balance reads: the provisioning step carries payer, amount and balance.
 - Parser for every answer shape, unit-tested (`tests/run-unit.sh`).
 - Typed async calls from the backend; the view only renders.
+- Strictly read-only: never calls `createNode`/`start`. The first creator of the shared delivery
+  node fixes its config for every app until restart (it broke Booth once), so with no node the app
+  says so and polls until another app starts one.
 
 ## Open
 - The Mix row shows "No membership" on today's nodes: nothing provisions the Mix registry yet

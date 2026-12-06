@@ -10,12 +10,14 @@ app shows, for **Messaging** (the relay registry) and **Mix**, one of:
 | In progress | The node is getting one by itself: looking for an allocator that grants one for free, registering, or waiting for the chain to confirm. |
 | Top-up needed | No allocator granted one, so the node pays for it from its own LEZ account and waits for funds. The app shows that account (as the LEZ wallet takes it, plus hex), the amount in TestToken, the balance once read, and copy buttons. The node registers by itself once the funds arrive. |
 | Refused | The node gave up, or a registration failed: the reason it reported. |
-| Not started | RLN isn't up yet, the network has no RLN, or the node isn't getting one for this registry. |
+| Not started | No messaging node yet, RLN isn't up yet, the network has no RLN, or the node isn't getting one for this registry. |
 
-It refreshes every 10 seconds and has a Refresh button. It is read-only: it sends nothing, signs
-nothing and moves no value. If this Basecamp has no messaging node yet (no other app started one),
-it starts one on the `logos.test` preset, because without a node there is no membership to show;
-a node another app already started is left alone.
+It refreshes every 10 seconds and has a Refresh button. It is strictly read-only: it sends
+nothing, signs nothing, moves no value, and never starts the messaging node. The first app to
+create the shared delivery node fixes its config for every app until Basecamp restarts, so that
+choice belongs to the apps that use messaging (Feedback, Booth, Chat), not to a status page. With
+no node yet, both rows say "Messaging isn't running yet" and the app keeps checking; once another
+app starts the node, the rows fill in on the next check.
 
 Built for Testnet v0.4 / Basecamp 0.4.0: `delivery_module` 0.4.0, `rln_module` 0.20.0 (which
 pulls `rln_lez_module` 6.3.0 and `membership_allocation_client_module` 0.3.3).

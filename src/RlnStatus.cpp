@@ -140,16 +140,12 @@ Scope scopeFor(const QJsonObject& rlnState, Registry which)
     return s;
 }
 
-QVariantMap rowBeforeQuery(const QJsonObject& rlnState, Registry which, bool nodeCreated,
-                           const QString& startError)
+QVariantMap rowBeforeQuery(const QJsonObject& rlnState, Registry which, bool nodeCreated)
 {
     const QString notStarted = QStringLiteral("Not started");
-    if (!nodeCreated && !startError.isEmpty())
-        return row(kNotStarted, notStarted, QStringLiteral("Messaging couldn't start: %1").arg(startError));
     if (!nodeCreated)
         return row(kNotStarted, notStarted,
-                   QStringLiteral("Messaging isn't running in this Basecamp yet. This app starts it; "
-                                  "that takes a few seconds."));
+                   QStringLiteral("Messaging isn't running yet. Open an app that uses it (Feedback, Booth, Chat)."));
 
     const QString state = str(rlnState, "state");
     const QString message = str(rlnState, "message");

@@ -38,10 +38,9 @@ Scope scopeFor(const QJsonObject& rlnState, Registry which);
 
 // The row when the membership can't be asked for yet: rlnState isn't "Ready", or it names no
 // registry for this row. Returns an empty map when the membership should be asked for.
-// `nodeCreated` is false when there is no delivery node in this Basecamp at all; `startError` is
-// why this app's attempt to start one failed (empty while it hasn't, or is still trying).
-QVariantMap rowBeforeQuery(const QJsonObject& rlnState, Registry which, bool nodeCreated,
-                           const QString& startError = {});
+// `nodeCreated` is false when there is no delivery node in this Basecamp yet. This app never
+// creates one: the first app to create the shared node fixes its config for every app.
+QVariantMap rowBeforeQuery(const QJsonObject& rlnState, Registry which, bool nodeCreated);
 
 // The row for a get_membership_state answer. `epochSizeSec` (from rlnState) labels the rate.
 // `tryingForSec` is how long this app has seen the node looking for an allocator for this

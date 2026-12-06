@@ -98,8 +98,15 @@ int main()
     // not Ready: say why, don't query
     {
         CHECK_EQ(kind(rowBeforeQuery({}, Registry::Messaging, false)), kNotStarted);
-        CHECK(field(rowBeforeQuery({}, Registry::Messaging, false), "detail").contains("This app starts it"));
-        CHECK_EQ(field(rowBeforeQuery({}, Registry::Mix, false, "bad preset"), "detail"), "Messaging couldn't start: bad preset");
+        // no node yet: both rows say so and name the apps that start one; never "starting it"
+        CHECK_EQ(field(rowBeforeQuery({}, Registry::Messaging, false), "detail"),
+                 "Messaging isn't running yet. Open an app that uses it (Feedback, Booth, Chat).");
+        CHECK_EQ(field(rowBeforeQuery({}, Registry::Mix, false), "detail"),
+                 "Messaging isn't running yet. Open an app that uses it (Feedback, Booth, Chat).");
+        // a stale rlnState from before (or a Disabled one) doesn't override "no node"
+        CHECK_EQ(kind(rowBeforeQuery(ready, Registry::Messaging, false)), kNotStarted);
+        // once a node exists the same state reads normally
+        CHECK(rowBeforeQuery(ready, Registry::Messaging, true).isEmpty());
         const QJsonObject init{{"state", "Initializing"}, {"message", ""}};
         CHECK_EQ(kind(rowBeforeQuery(init, Registry::Messaging, true)), kNotStarted);
         CHECK_EQ(field(rowBeforeQuery(init, Registry::Messaging, true), "detail"), "RLN is starting up.");

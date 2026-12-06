@@ -18,13 +18,6 @@ constexpr int kRefreshMs = 10 * 1000;
 // budgets"); delivery_module's reads are local.
 const Timeout kMembershipTimeout{95 * 1000};
 const Timeout kDeliveryTimeout{15 * 1000};
-const Timeout kCreateNodeTimeout{60 * 1000};
-
-// The node this app starts when the Basecamp has none: the network preset alone decides RLN and
-// its registries (delivery_module.createNode docs). Ports are left to the OS so it never collides
-// with another node on the machine.
-const char* kNodeConfig =
-    R"({"mode":"Core","preset":"logos.test","messagingOverrides":{"tcp-port":0,"discv5-udp-port":0}})";
 
 QJsonObject objectOf(const QVariant& v)
 {
@@ -84,14 +77,12 @@ void RlnUiBackend::refresh()
                 return;
             }
             // Not Ready: find out whether there is a node at all (getConnectionStatus fails before
-            // createNode has run), and start one if nobody has.
+            // createNode has run). This app never creates one; the next poll picks it up.
             modules().delivery_module.getConnectionStatusAsyncResult(
                 [this, state](logos::AsyncResult<LogosResult> c) {
                     const bool nodeCreated = c.ok() && c.value.success;
-                    if (!nodeCreated && !m_startTried)
-                        startNode();
-                    publish(rln_status::rowBeforeQuery(state, Registry::Messaging, nodeCreated, m_startError),
-                            rln_status::rowBeforeQuery(state, Registry::Mix, nodeCreated, m_startError));
+                    publish(rln_status::rowBeforeQuery(state, Registry::Messaging, nodeCreated),
+                            rln_status::rowBeforeQuery(state, Registry::Mix, nodeCreated));
                 },
                 kDeliveryTimeout);
         },
@@ -140,36 +131,6 @@ void RlnUiBackend::readMemberships(const QJsonObject& rlnState)
             },
             kMembershipTimeout);
     }
-}
-
-void RlnUiBackend::startNode()
-{
-    m_startTried = true;
-    modules().delivery_module.createNodeAsyncResult(
-        QString::fromLatin1(kNodeConfig),
-        [this](logos::AsyncResult<LogosResult> r) {
-            if (!r.ok()) {
-                m_startError = callErrorText(r.error);
-                return;
-            }
-            // Another app may have created one meanwhile; then it is that app's node to start.
-            if (!r.value.success) {
-                const QString err = r.value.error.toString();
-                if (!err.contains(QLatin1String("already initialized"), Qt::CaseInsensitive))
-                    m_startError = err;
-                return;
-            }
-            modules().delivery_module.startAsyncResult(
-                [this](logos::AsyncResult<LogosResult> s) {
-                    if (!s.ok())
-                        m_startError = callErrorText(s.error);
-                    else if (!s.value.success)
-                        m_startError = s.value.error.toString();
-                    refresh();
-                },
-                kDeliveryTimeout);
-        },
-        kCreateNodeTimeout);
 }
 
 qint64 RlnUiBackend::tryingFor(const QString& registryId, const QVariantMap& row)

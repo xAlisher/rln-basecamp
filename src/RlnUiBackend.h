@@ -13,9 +13,10 @@ class QTimer;
 // call lives here (G4): it reads delivery_module.rlnState and rln_module.get_membership_state
 // every 10 s through the typed clients and publishes one row per registry (RlnStatus.h).
 //
-// Read-only: it sends nothing and moves no value. The one thing it starts is the messaging node,
-// and only when this Basecamp has none (no other app created one): without a node there is no
-// membership to show or to get. An existing node is never touched.
+// Strictly read-only: it never calls createNode/start (the first app to create the shared
+// delivery node fixes its config for every app until restart, so a status page must not pick it),
+// sends nothing and moves no value. With no node it says so and keeps polling; a node another app
+// starts is picked up on the next poll.
 class RlnUiBackend : public RlnUiBackendSimpleSource, public LogosModuleContext
 {
     Q_OBJECT
@@ -30,12 +31,9 @@ protected:
 
 private:
     void readMemberships(const QJsonObject& rlnState);
-    void startNode();
     void publish(const QVariantMap& messaging, const QVariantMap& mix);
     qint64 tryingFor(const QString& registryId, const QVariantMap& row);
 
     QTimer* m_timer = nullptr;
-    bool m_startTried = false;     // this app asked delivery_module for a node once
-    QString m_startError;          // why that failed, if it did
     QHash<QString, qint64> m_delegatingSinceMs;  // registry -> when this app first saw it delegating
 };
