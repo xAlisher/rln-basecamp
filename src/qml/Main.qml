@@ -69,17 +69,36 @@ Rectangle {
                 Layout.preferredHeight: Theme.spacing.small
             }
 
-            RowLayout {
+            // Refresh sits beside the heading, or under it on a phone-wide page so the heading
+            // and its (i) keep one line.
+            GridLayout {
                 Layout.fillWidth: true
-                spacing: Theme.spacing.medium
+                columns: Theme.windowClass(root.width) === "phone" ? 1 : 2
+                columnSpacing: Theme.spacing.medium
+                rowSpacing: Theme.spacing.medium
 
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacing.tiny
-                    LogosText {
-                        text: qsTr("RLN membership")
-                        font.pixelSize: Theme.typography.panelTitleText
-                        font.weight: Theme.typography.weightBold
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing.small
+                        // Wraps rather than pushing Refresh off a phone-wide page.
+                        LogosText {
+                            Layout.fillWidth: true
+                            Layout.maximumWidth: implicitWidth
+                            text: qsTr("RLN membership")
+                            font.pixelSize: Theme.typography.panelTitleText
+                            font.weight: Theme.typography.weightBold
+                            wrapMode: Text.WordWrap
+                        }
+                        RlnInfo {
+                            objectName: "rlnInfo"
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                        }
                     }
                     LogosText {
                         Layout.fillWidth: true
@@ -90,7 +109,7 @@ Rectangle {
                 }
                 LogosButton {
                     objectName: "rlnRefresh"
-                    Layout.alignment: Qt.AlignTop
+                    Layout.alignment: Qt.AlignTop | Qt.AlignLeft
                     compact: true
                     enabled: root.ready && !root.checking
                     text: root.checking ? qsTr("Checking…") : qsTr("Refresh")
@@ -260,6 +279,95 @@ Rectangle {
                 font.pixelSize: Theme.typography.secondaryText
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             }
+        }
+    }
+
+    // (i) after the heading: what RLN is, why this node needs it, how it gets one, and the docs
+    // link as text with a copy button (the Blockchain app's info modal, built from the design
+    // system's LogosInfoButton). Nothing opens a browser.
+    component RlnInfo: LogosInfoButton {
+        id: info
+
+        readonly property string docsUrl: "https://docs.logos.co/lez/rln/register-rln-membership-from-basecamp"
+
+        title: qsTr("What is RLN?")
+
+        dialogItem.body: ColumnLayout {
+            spacing: Theme.spacing.medium
+
+            InfoSection {
+                heading: qsTr("WHAT IS IT")
+                body: qsTr("RLN (Rate Limiting Nullifier) lets Logos Messaging limit how many messages each member sends without revealing who sent them. It keeps spam out.")
+            }
+            InfoSection {
+                heading: qsTr("WHY IT MATTERS")
+                body: qsTr("On Testnet v0.4, apps that send messages, like Chat, Radio and Feedback, need a membership: one in the Messaging registry, and one in Mix to send through Mix.")
+            }
+            InfoSection {
+                heading: qsTr("HOW YOU GET ONE")
+                body: qsTr("Basecamp asks an allocator for a free one by itself, usually within about 15 minutes. If none grants one, the node registers one itself and pays from its own account; this app then shows the account and amount to fund.")
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacing.tiny
+                LogosText {
+                    text: qsTr("DOCS")
+                    color: Theme.palette.textTertiary
+                    font.pixelSize: Theme.typography.secondaryText
+                    font.weight: Theme.typography.weightBold
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    // Tapping the link copies it too, like the copy button; it never opens a browser.
+                    LogosLink {
+                        objectName: "rlnInfoDocsLink"
+                        Layout.fillWidth: true
+                        text: info.docsUrl
+                        font.pixelSize: Theme.typography.secondaryText
+                        elide: Text.ElideMiddle
+                        onActivated: docsCopy.copy()
+                    }
+                    LogosCopyButton {
+                        id: docsCopy
+                        objectName: "rlnInfoDocsCopy"
+                        Layout.alignment: Qt.AlignVCenter
+                        value: info.docsUrl
+                    }
+                }
+            }
+        }
+
+        dialogItem.rightActions: [
+            LogosButton {
+                objectName: "rlnInfoClose"
+                text: qsTr("Close")
+                onClicked: info.close()
+            }
+        ]
+    }
+
+    component InfoSection: ColumnLayout {
+        id: section
+
+        property string heading
+        property string body
+
+        Layout.fillWidth: true
+        spacing: Theme.spacing.tiny
+        LogosText {
+            text: section.heading
+            color: Theme.palette.textTertiary
+            font.pixelSize: Theme.typography.secondaryText
+            font.weight: Theme.typography.weightBold
+        }
+        LogosText {
+            Layout.fillWidth: true
+            text: section.body
+            color: Theme.palette.textSecondary
+            font.pixelSize: Theme.typography.secondaryText
+            wrapMode: Text.WordWrap
+            lineHeight: 1.3
         }
     }
 
