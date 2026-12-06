@@ -7,19 +7,19 @@ else()
     message(FATAL_ERROR "LogosModule.cmake not found. Set LOGOS_MODULE_BUILDER_ROOT (nix provides it).")
 endif()
 
-# Module name is the single source of truth in metadata.json.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/metadata.json" METADATA_JSON)
 string(JSON MODULE_NAME GET ${METADATA_JSON} name)
 
-# Universal UI module: we write the .rep + the *Backend class. REP_FILE runs repc and the
-# generated *Plugin glue is compiled automatically. modules().<dep> wrappers come from the
-# dependencies declared in metadata.json.
+# The backend runs as the core module rln_ui_backend ("backend": "module"). repc generates the
+# replica glue from the .rep; modules().<dep> typed clients come from the dependencies' LIDL.
 logos_module(
     NAME ${MODULE_NAME}
     REP_FILE src/rln_ui.rep
     SOURCES
-        src/rln_ui_backend.h
-        src/rln_ui_backend.cpp
+        src/RlnUiBackend.h
+        src/RlnUiBackend.cpp
+        src/RlnStatus.h
+        src/RlnStatus.cpp
     INCLUDE_DIRS
         src
 )

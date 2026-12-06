@@ -1,31 +1,24 @@
 {
   "name": "rln_ui",
   "display_name": "RLN Membership",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "type": "ui_qml",
-  "interface": "universal",
   "category": "messaging",
-  "description": "RLN membership status for Logos Messaging: membership state, epoch quota and registry, and (staged) membership setup. First backend:module reference app.",
+  "description": "Shows whether this Basecamp's messaging node has its RLN memberships on Logos Messaging, and when it couldn't get one for free, which account to top up and by how much.",
   "main": "rln_ui_plugin",
+  "backend": "module",
+  "icon": "src/icons/icon.png",
   "view": "qml/Main.qml",
+  "codegen": { "rep": "src/rln_ui.rep", "backend_class": "RlnUiBackend", "backend_header": "RlnUiBackend.h" },
   "dependencies": [
-    "delivery_module",
-    "liblogos_rln_module"
+    { "name": "delivery_module", "version": ">=0.4.0" },
+    { "name": "rln_module", "version": ">=0.20.0" }
   ],
   "provides": [],
   "uses": [],
-  "codegen": {
-    "rep": "src/rln_ui.rep"
-  },
   "nix": {
     "packages": { "build": [], "runtime": [] },
     "external_libraries": [],
-    "cmake": {
-      "find_packages": [],
-      "extra_sources": [],
-      "extra_include_dirs": [],
-      "extra_link_libraries": []
-    }
-  },
-  "icon": "src/icons/icon.png"
+    "cmake": { "find_packages": [], "extra_sources": [], "extra_include_dirs": [], "extra_link_libraries": [] }
+  }
 }

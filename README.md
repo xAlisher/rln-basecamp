@@ -1,40 +1,61 @@
-# rln_ui — RLN Membership (backend:module reference)
+# rln_ui: RLN Membership
 
-A Basecamp app that shows a node's RLN membership status for Logos Messaging and (staged) helps set
-one up. Built as the **first `"backend": "module"` app** — the pattern the platform is moving every app
-to, now that `logos.callModule` from QML is deprecated ("removed in the next breaking release").
+A very simple Basecamp app that answers one question: can this Basecamp send on Logos Messaging?
+Sending needs an RLN membership, and the messaging node gets one for each registry by itself. The
+app shows, for **Messaging** (the relay registry) and **Mix**, one of:
 
-It is both a useful RLN-dogfood tool (fills logos-co/ecosystem#260 gap 1: RLN membership has no
-user-facing flow) and the **reference implementation** of the backend-module pattern, ahead of
-migrating the Feedback app.
+| Badge | Means |
+|---|---|
+| Active | The node has a membership: its leaf and how many messages it may send per epoch. |
+| In progress | The node is getting one by itself: looking for an allocator that grants one for free, registering, or waiting for the chain to confirm. |
+| Top-up needed | No allocator granted one, so the node pays for it from its own LEZ account and waits for funds. The app shows that account (as the LEZ wallet takes it, plus hex), the amount in TestToken, the balance once read, and copy buttons. The node registers by itself once the funds arrive. |
+| Refused | The node gave up, or a registration failed: the reason it reported. |
+| Not started | RLN isn't up yet, the network has no RLN, or the node isn't getting one for this registry. |
 
-## How it's built (the pattern)
+It refreshes every 10 seconds and has a Refresh button. It is read-only: it sends nothing, signs
+nothing and moves no value. If this Basecamp has no messaging node yet (no other app started one),
+it starts one on the `logos.test` preset, because without a node there is no membership to show;
+a node another app already started is left alone.
+
+Built for Testnet v0.4 / Basecamp 0.4.0: `delivery_module` 0.4.0, `rln_module` 0.20.0 (which
+pulls `rln_lez_module` 6.3.0 and `membership_allocation_client_module` 0.3.3).
+
+## Where the numbers come from
+
+- `delivery_module.rlnState()`: the node's RLN state and the registries it uses
+  (`registryId`/`rlnIdentifier`, `mixRegistryId`/`mixRlnIdentifier`, epoch sizes). Nothing is
+  hardcoded.
+- `rln_module.get_membership_state(registry, identifier)`: the membership, or while there is none,
+  the provisioning step (logos-rln-module `docs/wire-binding.md`). A top-up is rendered only from
+  the step's own fields (`payer`, `required`, `price`, `fee_reserve`, `balance`), never by reading
+  the `detail` sentence. An answer with a missing or malformed account or amount shows no address.
+- Amounts are base units on the wire; the app shows TestToken at 10^9 base units each, the scale
+  the LEZ wallet app uses, with exact string arithmetic (no floating point).
+
+## How it's built
 
 One `ui_qml` module with `"backend": "module"`:
 
-- **QML view** (`qml/Main.qml`) has **no direct core access**. It reads its backend replica via
-  `logos.module("rln_ui")` and calls slots with `logos.watch(backend.slot(), onOk, onErr)`.
-- **C++ backend** (`src/RlnBackend.*`, `interface: "universal"`) derives the generated replica source
-  + `LogosModuleContext`, and does all core interaction: it calls `delivery_module` and
-  `liblogos_rln_module` through the `modules()` aggregate (the untyped `modules().dynamic(...).invoke`
-  surface here) and publishes RLN status onto the replica's READONLY props.
-- **`src/rln_ui.rep`** is the Qt Remote Objects interface between the two.
-- **Dependencies** are pinned in `metadata.json` (`delivery_module ~0.4.0`, `liblogos_rln_module
-  ~0.12.0`), since raw lp is not type-checked against a newer contract.
+- `src/RlnUiBackend.*`: the backend, run by Basecamp as the core module `rln_ui_backend`. All
+  module calls live here, through the generated typed clients (`modules().delivery_module`,
+  `modules().rln_module`), asynchronously.
+- `src/RlnStatus.*`: plain functions that turn the two answers into a row. QtCore only.
+- `src/rln_ui.rep`: the interface to the view: a row per registry, the shared top-up, the last
+  check time, and `refresh()`.
+- `src/qml/Main.qml`: the view. It renders rows and calls `refresh()`; it has no RLN logic.
 
-See [PLAN.md](PLAN.md) for the architecture, epics and risks.
-
-## Build
+## Build and test
 
 ```
-nix build            # -> result/... the module (then nix bundle --bundler nix-bundle-lgx#portable .#ui for a .lgx)
+tests/run-unit.sh                 # parser tests (every answer shape), against QtCore
+nix build .#lgx-portable          # -> result/*.lgx (unsigned; sign with `lgx sign`)
 ```
 
-Uses the logos-module-builder (`mkLogosModule`): `repc` generates the replica glue, `logos_module()`
-compiles the backend.
+The tests' fixtures are real answers read from a Testnet v0.4 node on 2026-12-06.
 
-## Status
+To see the top-up path on purpose, start Basecamp with allocator discovery turned off for the
+network (an `rln_module` setting, see wire-binding.md):
 
-Scaffold + plan in place; the build and the backend's live reads are tracked as epics in this repo.
-Grounded in probe-verified RLN calls on the logos.test fleet (2026-11-06). The membership-setup actions
-are staged: registration needs a funded account on the LEZ registry, which is still being wired.
+```
+RLN_ALLOCATOR_NETWORKS='{"format":"rln-allocator-networks","version":1,"networks":[{"reference":"testnet","bootstrap_peers":[]}]}'
+```

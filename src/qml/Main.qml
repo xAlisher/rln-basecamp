@@ -1,127 +1,343 @@
-// rln_ui view — backend:module pattern. NO direct core access: the view reads its backend
-// replica (logos.module("rln_ui")) and calls its slots via logos.watch. All delivery/RLN
-// interaction lives in the C++ backend (src/RlnBackend.*).
-import QtQuick 2.15
-import QtQuick.Layouts 1.15
+// rln_ui: is this Basecamp's messaging node allowed to send (an RLN membership per registry), and
+// if it couldn't get one for free, which account to top up and by how much.
+//
+// The view holds no logic about RLN: the backend (rln_ui_backend, src/RlnUiBackend.*) reads the
+// modules and publishes one row per registry; this file renders rows and asks for a refresh (G4).
+// Read-only: nothing here sends or signs.
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
 import Logos.Controls
 import Logos.Theme
 
 Rectangle {
     id: root
     objectName: "rlnRoot"
-    width: 420; height: 760
     color: Theme.palette.background
 
     readonly property var backend: logos.module("rln_ui")
+    // `ready` is driven by viewModuleReadyChanged: isViewModuleReady() is a method, so a binding on
+    // it would never refresh.
     property bool ready: false
-    property string actionNote: ""
 
-    readonly property int cardW: Math.min(width - 2 * Theme.spacing.xlarge, 560)
-    function shorten(s) { return (s && s.length > 16) ? (s.slice(0, 8) + "…" + s.slice(-6)) : (s || "—") }
+    // Data in. Plain properties bound to the backend, so a test can also set them directly.
+    property var messagingRow: root.ready ? root.backend.messaging : ({})
+    property var mixRow: root.ready ? root.backend.mix : ({})
+    property var shared: root.ready ? root.backend.sharedTopUp : ({})
+    readonly property real checkedAtMs: root.ready ? root.backend.checkedAtMs : 0
+    readonly property bool checking: root.ready && root.backend.checking
+    // U5: nothing is shown until the first read finished.
+    readonly property bool loaded: root.checkedAtMs > 0 || root.messagingRow.kind !== undefined
 
-    // convenience readers (guard against a not-yet-ready backend)
-    readonly property string nodeRln:    ready && backend ? backend.nodeRlnState   : "unknown"
-    readonly property string delivery:   ready && backend ? backend.deliveryStatus : "starting"
-    readonly property string member:     ready && backend ? backend.membershipState: "unknown"
-    readonly property int    memberCount:ready && backend ? backend.membershipCount : 0
-    readonly property string quota:      ready && backend ? backend.quota           : "—"
-    readonly property string registry:   ready && backend ? backend.registryId      : ""
-    readonly property string identity:   ready && backend ? backend.rlnIdentifier   : ""
-    readonly property int    epoch:      ready && backend ? backend.epochSizeSec     : 0
-    readonly property bool   hasMembership: memberCount > 0 || member === "active"
+    function refresh() {
+        if (root.ready)
+            root.backend.refresh();
+    }
 
-    function begin() { if (root.ready) root.backend.start() }
     Connections {
         target: logos
-        function onViewModuleReadyChanged(name, isReady) {
-            if (name !== "rln_ui") return
-            root.ready = isReady && root.backend !== null
-            root.begin()
+        function onViewModuleReadyChanged(moduleName, isReady) {
+            if (moduleName === "rln_ui")
+                root.ready = isReady && root.backend !== null;
         }
     }
-    Component.onCompleted: {
-        root.ready = root.backend !== null && logos.isViewModuleReady("rln_ui")
-        root.begin()
+    Component.onCompleted: root.ready = root.backend !== null && logos.isViewModuleReady("rln_ui")
+
+    LogosStateView {
+        objectName: "rlnLoading"
+        anchors.fill: parent
+        visible: !root.loaded
+        kind: LogosStateView.Loading
+        title: qsTr("Checking the messaging node…")
+        message: qsTr("This takes a few seconds.")
     }
 
     LogosScrollView {
+        id: scroll
         anchors.fill: parent
+        visible: root.loaded
         contentWidth: availableWidth
+
         ColumnLayout {
-            width: root.cardW
-            x: Math.max(Theme.spacing.xlarge, (root.width - width) / 2)
-            y: Theme.spacing.xlarge
+            readonly property real margin: Theme.pageMargin(root.width)
+            width: Math.min(scroll.availableWidth - 2 * margin, Theme.layouts.form.maximumWidth)
+            x: (scroll.availableWidth - width) / 2
             spacing: Theme.spacing.large
 
-            // Header
+            Item {
+                Layout.preferredHeight: Theme.spacing.small
+            }
+
             RowLayout {
-                Layout.fillWidth: true; spacing: Theme.spacing.small
-                ColumnLayout {
-                    spacing: 0
-                    LogosText { text: "RLN membership"; font.pixelSize: Theme.typography.panelTitleText; font.weight: Theme.typography.weightBold }
-                    LogosText { text: "Rate-limit membership for sending over Logos Messaging"
-                        color: Theme.palette.textSecondary; font.pixelSize: Theme.typography.secondaryText
-                        wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                }
-                Item { Layout.fillWidth: true }
-                LogosBadge {
-                    Layout.alignment: Qt.AlignVCenter
-                    text:  root.nodeRln === "Ready" ? "RLN Ready" : ("RLN " + root.nodeRln)
-                    color: root.nodeRln === "Ready" ? Theme.palette.success : Theme.palette.textSecondary
-                }
-            }
+                Layout.fillWidth: true
+                spacing: Theme.spacing.medium
 
-            // Status card
-            Rectangle {
-                Layout.fillWidth: true; radius: Theme.spacing.radiusSmall
-                color: Theme.palette.surface; border.color: Theme.palette.border; border.width: 1
-                Layout.preferredHeight: statusCol.implicitHeight + 2 * Theme.spacing.medium
                 ColumnLayout {
-                    id: statusCol
-                    anchors.fill: parent; anchors.margins: Theme.spacing.medium; spacing: Theme.spacing.small
-                    RowLayout {
-                        Layout.fillWidth: true
-                        LogosText { text: "Membership"; color: Theme.palette.textSecondary; Layout.fillWidth: true }
-                        LogosBadge {
-                            text:  root.hasMembership ? "Active" : root.member === "pending" ? "Pending" : root.member === "failed" ? "Failed" : "None"
-                            color: root.hasMembership ? Theme.palette.success : root.member === "pending" ? Theme.palette.warning : root.member === "failed" ? Theme.palette.error : Theme.palette.textTertiary
-                        }
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.tiny
+                    LogosText {
+                        text: qsTr("RLN membership")
+                        font.pixelSize: Theme.typography.panelTitleText
+                        font.weight: Theme.typography.weightBold
                     }
-                    Row { KV { k: "Memberships"; v: root.memberCount } }
-                    Row { KV { k: "Epoch quota"; v: root.quota } }
-                    Row { KV { k: "Epoch window"; v: root.epoch > 0 ? (root.epoch + "s") : "—" } }
-                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.palette.border; opacity: 0.6 }
-                    Row { KV { k: "Fleet / registry"; v: root.shorten(root.registry) } }
-                    Row { KV { k: "RLN identity"; v: root.shorten(root.identity) } }
-                    Row { KV { k: "Node RLN"; v: root.nodeRln } }
-                    Row { KV { k: "Delivery"; v: root.delivery } }
+                    LogosText {
+                        Layout.fillWidth: true
+                        text: qsTr("A membership lets this Basecamp send on Logos Messaging. The node gets one for each registry by itself.")
+                        color: Theme.palette.textSecondary
+                        wrapMode: Text.WordWrap
+                    }
+                }
+                LogosButton {
+                    objectName: "rlnRefresh"
+                    Layout.alignment: Qt.AlignTop
+                    compact: true
+                    enabled: root.ready && !root.checking
+                    text: root.checking ? qsTr("Checking…") : qsTr("Refresh")
+                    onClicked: root.refresh()
                 }
             }
 
-            // Set up a membership (staged actions via the backend's slots)
-            ColumnLayout {
-                Layout.fillWidth: true; spacing: Theme.spacing.medium; visible: !root.hasMembership
-                LogosText { text: "Set up a membership"; font.weight: Theme.typography.weightBold }
-                LogosText {
-                    text: "A membership lets this node send on the testnet. It needs a funded account on the LEZ registry; that chain path is still being wired, so the last step may not complete yet."
-                    color: Theme.palette.textTertiary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true
+            LogosText {
+                objectName: "rlnCheckedAt"
+                Layout.fillWidth: true
+                visible: root.checkedAtMs > 0
+                text: qsTr("Checked at %1. Checks again every 10 seconds.").arg(Qt.formatTime(new Date(root.checkedAtMs), "hh:mm:ss"))
+                color: Theme.palette.textTertiary
+                font.pixelSize: Theme.typography.secondaryText
+                wrapMode: Text.WordWrap
+            }
+
+            // Both rows wait for the same account: say the total once, with the address.
+            Rectangle {
+                objectName: "rlnSharedTopUp"
+                Layout.fillWidth: true
+                visible: root.shared.totalTokens !== undefined
+                color: Theme.palette.backgroundSecondary
+                border.color: Theme.palette.errorBorder
+                border.width: Theme.size.borderWidth
+                radius: Theme.spacing.radiusLarge
+                implicitHeight: sharedCol.implicitHeight + 2 * Theme.spacing.large
+
+                ColumnLayout {
+                    id: sharedCol
+                    anchors.fill: parent
+                    anchors.margins: Theme.spacing.large
+                    spacing: Theme.spacing.small
+                    LogosText {
+                        Layout.fillWidth: true
+                        text: qsTr("Both need a top-up from the same account")
+                        font.weight: Theme.typography.weightBold
+                        wrapMode: Text.WordWrap
+                    }
+                    TopUpDetails {
+                        Layout.fillWidth: true
+                        amountTokens: root.shared.totalTokens ?? ""
+                        amountLabel: qsTr("Send in total")
+                        payer: root.shared.payer ?? ""
+                        payerAddress: root.shared.payerAddress ?? ""
+                        balanceTokens: root.shared.balanceTokens ?? ""
+                        hasBalance: root.shared.balanceTokens !== undefined
+                    }
                 }
-                LogosButton { Layout.fillWidth: true; variant: LogosButton.Variant.Secondary; text: "1. Unlock keystore"; enabled: root.ready
-                    onClicked: logos.watch(root.backend.unlockKeystore(), function(v){ root.actionNote = "Unlock: " + v }, function(e){ root.actionNote = "Unlock error: " + e }) }
-                LogosButton { Layout.fillWidth: true; variant: LogosButton.Variant.Secondary; text: "2. Provision wallet"; enabled: root.ready
-                    onClicked: logos.watch(root.backend.provisionWallet(), function(v){ root.actionNote = "Provision: " + v }, function(e){ root.actionNote = "Provision error: " + e }) }
-                LogosButton { Layout.fillWidth: true; variant: LogosButton.Variant.Primary; text: "3. Register membership"; enabled: root.ready && root.registry.length > 0
-                    onClicked: logos.watch(root.backend.registerMembership(), function(v){ root.actionNote = "Register: " + v }, function(e){ root.actionNote = "Register error: " + e }) }
-                LogosText { text: root.actionNote; visible: root.actionNote.length > 0; color: Theme.palette.textSecondary; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            }
+
+            StatusRow {
+                objectName: "rlnMessagingRow"
+                Layout.fillWidth: true
+                name: qsTr("Messaging")
+                purpose: qsTr("To send messages on Logos Messaging.")
+                row: root.messagingRow
+                sharedTopUp: root.shared.totalTokens !== undefined
+            }
+
+            StatusRow {
+                objectName: "rlnMixRow"
+                Layout.fillWidth: true
+                name: qsTr("Mix")
+                purpose: qsTr("To send through Mix, which hides who sent a message.")
+                row: root.mixRow
+                sharedTopUp: root.shared.totalTokens !== undefined
+            }
+
+            Item {
+                Layout.preferredHeight: Theme.spacing.large
             }
         }
     }
 
-    component KV: RowLayout {
-        property string k
-        property var v
-        width: root.cardW - 2 * Theme.spacing.medium
-        LogosText { text: parent.k; color: Theme.palette.textSecondary; Layout.fillWidth: true }
-        LogosText { text: String(parent.v); color: Theme.palette.text }
+    // One registry: name, badge, what it means, and for a top-up the account and amount.
+    component StatusRow: Rectangle {
+        id: statusRow
+
+        property string name
+        property string purpose
+        property var row: ({})
+        property bool sharedTopUp: false
+
+        readonly property string kind: statusRow.row.kind ?? ""
+        readonly property bool topUp: statusRow.kind === "topup"
+
+        color: Theme.palette.backgroundSecondary
+        border.color: Theme.palette.border
+        border.width: Theme.size.borderWidth
+        radius: Theme.spacing.radiusLarge
+        implicitHeight: rowCol.implicitHeight + 2 * Theme.spacing.large
+
+        ColumnLayout {
+            id: rowCol
+            anchors.fill: parent
+            anchors.margins: Theme.spacing.large
+            spacing: Theme.spacing.small
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                LogosText {
+                    Layout.fillWidth: true
+                    text: statusRow.name
+                    font.pixelSize: Theme.typography.subtitleText
+                    font.weight: Theme.typography.weightBold
+                    elide: Text.ElideRight
+                }
+                LogosBadge {
+                    objectName: statusRow.objectName + ".badge"
+                    text: ({
+                            active: qsTr("Active"),
+                            automatic: qsTr("In progress"),
+                            topup: qsTr("Top-up needed"),
+                            refused: qsTr("Refused"),
+                            notStarted: qsTr("Not started")
+                        })[statusRow.kind] ?? qsTr("Unknown")
+                    color: statusRow.kind === "active" ? Theme.palette.success : statusRow.kind === "automatic" ? Theme.palette.warning : (statusRow.kind === "topup" || statusRow.kind === "refused") ? Theme.palette.error : Theme.palette.textSecondary
+                }
+            }
+            LogosText {
+                Layout.fillWidth: true
+                text: statusRow.purpose
+                color: Theme.palette.textTertiary
+                font.pixelSize: Theme.typography.secondaryText
+                wrapMode: Text.WordWrap
+            }
+            LogosText {
+                objectName: statusRow.objectName + ".title"
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.spacing.tiny
+                text: statusRow.row.title ?? ""
+                font.weight: Theme.typography.weightMedium
+                wrapMode: Text.WordWrap
+            }
+            LogosText {
+                objectName: statusRow.objectName + ".detail"
+                Layout.fillWidth: true
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                text: statusRow.topUp && statusRow.sharedTopUp ? qsTr("%1 TestToken of the total above is for this one.").arg(statusRow.row.requiredTokens) : (statusRow.row.detail ?? "")
+                color: Theme.palette.textSecondary
+            }
+            TopUpDetails {
+                Layout.fillWidth: true
+                visible: statusRow.topUp && !statusRow.sharedTopUp
+                amountTokens: statusRow.row.requiredTokens ?? ""
+                amountLabel: qsTr("Amount")
+                payer: statusRow.row.payer ?? ""
+                payerAddress: statusRow.row.payerAddress ?? ""
+                balanceTokens: statusRow.row.balanceTokens ?? ""
+                hasBalance: statusRow.row.balanceTokens !== undefined
+            }
+            LogosText {
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: statusRow.row.breakdown ?? ""
+                color: Theme.palette.textTertiary
+                font.pixelSize: Theme.typography.secondaryText
+                wrapMode: Text.WordWrap
+            }
+            LogosText {
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: statusRow.row.note ?? ""
+                color: Theme.palette.textTertiary
+                font.pixelSize: Theme.typography.secondaryText
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            }
+        }
+    }
+
+    // Where to send, how much, and what happens next. Copy buttons put the full values on the
+    // clipboard: the LEZ address as the LEZ wallet takes it (base58), the amount in TestToken.
+    component TopUpDetails: ColumnLayout {
+        id: details
+
+        property string amountTokens
+        property string amountLabel
+        property string payer
+        property string payerAddress
+        property string balanceTokens
+        property bool hasBalance: false
+
+        function middle(s) {
+            return s.length > 16 ? s.slice(0, 6) + "…" + s.slice(-6) : s;
+        }
+
+        spacing: Theme.spacing.small
+
+        GridLayout {
+            Layout.fillWidth: true
+            // Labels above the values when there is no room beside them (phone width).
+            columns: details.width < 400 ? 1 : 2
+            columnSpacing: Theme.spacing.medium
+            rowSpacing: Theme.spacing.tiny
+
+            LogosText {
+                text: details.amountLabel
+                color: Theme.palette.textSecondary
+            }
+            LogosCopyableText {
+                objectName: "rlnCopyAmount"
+                Layout.fillWidth: true
+                text: qsTr("%1 TestToken").arg(details.amountTokens)
+                copyText: details.amountTokens
+            }
+            LogosText {
+                text: qsTr("To account")
+                color: Theme.palette.textSecondary
+            }
+            LogosCopyableText {
+                objectName: "rlnCopyAddress"
+                Layout.fillWidth: true
+                text: details.middle(details.payerAddress)
+                copyText: details.payerAddress
+            }
+            LogosText {
+                text: qsTr("Same, in hex")
+                color: Theme.palette.textTertiary
+                font.pixelSize: Theme.typography.secondaryText
+            }
+            LogosCopyableText {
+                objectName: "rlnCopyHex"
+                Layout.fillWidth: true
+                text: details.middle(details.payer)
+                copyText: details.payer
+                textColor: Theme.palette.textTertiary
+            }
+            LogosText {
+                visible: details.hasBalance
+                text: qsTr("Balance now")
+                color: Theme.palette.textSecondary
+            }
+            LogosText {
+                objectName: "rlnBalance"
+                Layout.fillWidth: true
+                visible: details.hasBalance
+                text: qsTr("%1 TestToken").arg(details.balanceTokens)
+            }
+        }
+        LogosText {
+            Layout.fillWidth: true
+            text: qsTr("Send it from the LEZ wallet app. Basecamp registers by itself once the balance arrives; there is nothing to click here.")
+            color: Theme.palette.textSecondary
+            font.pixelSize: Theme.typography.secondaryText
+            wrapMode: Text.WordWrap
+        }
     }
 }
