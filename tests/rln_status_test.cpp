@@ -47,6 +47,10 @@ static QString field(const QVariantMap& r, const char* k) { return r.value(QLati
 
 static const QString kPayer = QStringLiteral("5742382a0a0c4e64078f84541e9562110a46fc9ae575daf7fdef9c900d759b0e");
 
+static const QString kNoNode = QStringLiteral(
+    "The messaging node isn't running yet. It starts when you open an app that sends messages, such as Chat, "
+    "Radio or Feedback. This page updates by itself.");
+
 static QString funding(const QString& extra)
 {
     return QStringLiteral(R"({"state":"unknown","registry_id":"logos:testnet:r","provisioning":{"step":"awaiting_funding",)"
@@ -100,9 +104,9 @@ int main()
         CHECK_EQ(kind(rowBeforeQuery({}, Registry::Messaging, false)), kNotStarted);
         // no node yet: both rows say so and name the apps that start one; never "starting it"
         CHECK_EQ(field(rowBeforeQuery({}, Registry::Messaging, false), "detail"),
-                 "Messaging isn't running yet. Open an app that uses it (Feedback, Booth, Chat).");
+                 kNoNode);
         CHECK_EQ(field(rowBeforeQuery({}, Registry::Mix, false), "detail"),
-                 "Messaging isn't running yet. Open an app that uses it (Feedback, Booth, Chat).");
+                 kNoNode);
         // a stale rlnState from before (or a Disabled one) doesn't override "no node"
         CHECK_EQ(kind(rowBeforeQuery(ready, Registry::Messaging, false)), kNotStarted);
         // once a node exists the same state reads normally
@@ -113,7 +117,10 @@ int main()
         const QJsonObject failed{{"state", "Failed"}, {"message", "no lez sequencer"}};
         CHECK(field(rowBeforeQuery(failed, Registry::Mix, true), "detail").contains("no lez sequencer"));
         const QJsonObject disabled{{"state", "Disabled"}, {"message", ""}};
-        CHECK(field(rowBeforeQuery(disabled, Registry::Messaging, true), "detail").contains("without RLN"));
+        CHECK_EQ(field(rowBeforeQuery(disabled, Registry::Messaging, true), "detail"),
+                 "The messaging node runs without RLN on this network, so there is no membership to get.");
+        CHECK(field(rowBeforeQuery(init, Registry::Messaging, true), "detail") != kNoNode);
+        CHECK(field(rowBeforeQuery(failed, Registry::Messaging, true), "detail") != kNoNode);
         CHECK_EQ(kind(rowBeforeQuery(QJsonObject{{"state", "Sideways"}}, Registry::Messaging, true)), kUnknown);
         // Ready but no Mix registry named: this node doesn't run Mix
         QJsonObject noMix = ready;
@@ -232,6 +239,88 @@ int main()
         CHECK_EQ(kind(rowFromMembership(R"({"state":"erased"})", 600, 0)), kRefused);
         CHECK_EQ(field(rowFromMembership(R"({"state":"erased","leaf_index":22,"failed_reason":"removed_from_registry"})", 10, 0), "detail"),
                  "This membership was removed. Reason: removed_from_registry");
+    }
+
+    // --- fallback hint: one class per reason, real strings from rln_module 0.20.0 ---
+    {
+        const QString timeout = QStringLiteral(
+            "allocation_failed: 12D3KooWQ9: protocolRequest: protocolRequest: read failed: Failed to read LP from stream: timeout");
+        const QString used = QStringLiteral(
+            "allocation_failed: no allocator granted and none is configured: 12D3KooWQ9: credential already used: "
+            "e7224061:peer-any:0025");
+        CHECK_EQ(fallbackClass(timeout), "timeout");
+        CHECK_EQ(fallbackClass(used), "credential_used");
+        // a reason with both: credential first
+        CHECK_EQ(fallbackClass(used + " (timeout)"), "credential_used");
+        CHECK_EQ(fallbackClass("discovery: no allocator yet (50 peers)"), "not_found");
+        CHECK_EQ(fallbackClass("discovery not joined (0 peers)"), "not_found");
+        CHECK_EQ(fallbackClass("dial failed: no route"), "not_found");
+        CHECK_EQ(fallbackClass("Failed to lookup peer"), "not_found");
+        CHECK_EQ(fallbackClass("no allocator found"), "not_found");
+        CHECK_EQ(fallbackClass("request TIMED OUT"), "timeout");
+        CHECK_EQ(fallbackClass("no answer within 30 s"), "timeout");
+        CHECK_EQ(fallbackClass(""), "other");
+        CHECK_EQ(fallbackClass("allocation_failed: denied"), "other");
+        CHECK_EQ(fallbackHint(used), "This node already used its free membership. Top up to register.");
+        CHECK_EQ(fallbackHint(timeout),
+                 "The allocator didn't answer in time, and it may have used up this node's free membership already. "
+                 "Top up to register now.");
+        CHECK_EQ(fallbackHint("discovery not joined (0 peers)"),
+                 "Still looking for an allocator. It retries every minute. You can also top up to register now.");
+        CHECK_EQ(fallbackHint(""),
+                 "Top up to register now. Restarting Basecamp and opening an app that sends messages tries the "
+                 "allocator again.");
+        // only the "other" hint mentions a restart, and never as a promise
+        CHECK(!fallbackHint(used).contains("Restart") && !fallbackHint(timeout).contains("Restart")
+              && !fallbackHint("discovery not joined").contains("Restart"));
+
+        // funded fallback: hint after the reason line, also with no reason
+        const QVariantMap t = rowFromMembership(funding(QStringLiteral(R"(,"fallback_reason":"%1")").arg(timeout)), 600, 0);
+        CHECK_EQ(kind(t), kTopUp);
+        CHECK_EQ(field(t, "note"), "Why not free: " + timeout);
+        CHECK_EQ(field(t, "hint"), fallbackHint(timeout));
+        CHECK_EQ(field(rowFromMembership(funding(""), 600, 0), "hint"), fallbackHint(""));
+        // delegating with a fallback reason: Last try + hint
+        const QString d = QStringLiteral(R"({"state":"unknown","provisioning":{"step":"delegating","fallback_reason":"%1"}})").arg(used);
+        const QVariantMap dr = rowFromMembership(d, 600, 0);
+        CHECK_EQ(field(dr, "note"), "Last try: " + used);
+        CHECK_EQ(field(dr, "hint"), "This node already used its free membership. Top up to register.");
+        // delegating with no fallback yet: no hint
+        CHECK(!rowFromMembership(R"({"state":"unknown","provisioning":{"step":"delegating"}})", 600, 0).contains("hint"));
+        // other automatic steps carry no hint
+        CHECK(!rowFromMembership(R"({"state":"unknown","provisioning":{"step":"registering","fallback_reason":"x timeout"}})", 600, 0)
+                   .contains("hint"));
+    }
+
+    // --- "No membership" held as "Checking" for 60 s ---
+    {
+        const QVariantMap none = rowFromMembership(R"({"state":"unknown","registry_id":"logos:testnet:m"})", 10, 0);
+        CHECK(isNoMembership(none));
+        const QVariantMap held = holdNoMembership(none, 1000, 1000 + 20000);
+        CHECK_EQ(kind(held), kChecking);
+        CHECK_EQ(field(held, "title"), "Checking");
+        CHECK_EQ(field(held, "detail"), "Checking RLN…");
+        CHECK_EQ(kind(holdNoMembership(none, 1000, 1000 + 59999)), kChecking);
+        CHECK(kNoMembershipGraceMs == 60000);
+        // after 60 s: No membership as before
+        CHECK_EQ(field(holdNoMembership(none, 1000, 1000 + 60000), "title"), "No membership");
+        // every other row passes through untouched
+        const QVariantMap active = rowFromMembership(fixture("miner-mix-active.json"), 10, 0);
+        CHECK(!isNoMembership(active));
+        CHECK(holdNoMembership(active, 1000, 1001) == active);
+        // the clock per registry: starts at the first read, a state change resets it
+        NoMembershipHold hold;
+        CHECK_EQ(kind(hold.apply("m", none, 0)), kChecking);
+        CHECK_EQ(kind(hold.apply("m", none, 30000)), kChecking);
+        CHECK_EQ(kind(hold.apply("x", none, 59000)), kChecking);  // another registry has its own clock
+        CHECK_EQ(field(hold.apply("m", none, 60000), "title"), "No membership");
+        CHECK_EQ(kind(hold.apply("x", none, 60000)), kChecking);
+        CHECK_EQ(kind(hold.apply("m", active, 70000)), kActive);   // state changed: reset
+        CHECK_EQ(kind(hold.apply("m", none, 80000)), kChecking);  // a fresh 60 s
+        CHECK_EQ(kind(hold.apply("m", none, 139999)), kChecking);
+        CHECK_EQ(field(hold.apply("m", none, 140000), "title"), "No membership");
+        hold.clear();                                              // node no longer Ready
+        CHECK_EQ(kind(hold.apply("m", none, 150000)), kChecking);
     }
 
     // --- unknown shapes ---

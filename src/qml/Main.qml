@@ -226,7 +226,8 @@ Rectangle {
                             automatic: qsTr("In progress"),
                             topup: qsTr("Top-up needed"),
                             refused: qsTr("Refused"),
-                            notStarted: qsTr("Not started")
+                            notStarted: qsTr("Not started"),
+                            checking: qsTr("Checking")
                         })[statusRow.kind] ?? qsTr("Unknown")
                     color: statusRow.kind === "active" ? Theme.palette.success : statusRow.kind === "automatic" ? Theme.palette.warning : (statusRow.kind === "topup" || statusRow.kind === "refused") ? Theme.palette.error : Theme.palette.textSecondary
                 }
@@ -279,6 +280,16 @@ Rectangle {
                 font.pixelSize: Theme.typography.secondaryText
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             }
+            // What the fallback reason means, after the reason line.
+            LogosText {
+                objectName: statusRow.objectName + ".hint"
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: statusRow.row.hint ?? ""
+                color: Theme.palette.textSecondary
+                font.pixelSize: Theme.typography.secondaryText
+                wrapMode: Text.WordWrap
+            }
         }
     }
 
@@ -305,7 +316,7 @@ Rectangle {
             }
             InfoSection {
                 heading: qsTr("HOW YOU GET ONE")
-                body: qsTr("Basecamp asks an allocator for a free one by itself, usually within about 15 minutes. If none grants one, the node registers one itself and pays from its own account; this app then shows the account and amount to fund.")
+                body: qsTr("Basecamp asks an allocator for a free one by itself, usually a few minutes, sometimes much longer. If none grants one, the node registers one itself and pays from its own account; this app then shows the account and amount to fund.")
             }
             ColumnLayout {
                 Layout.fillWidth: true

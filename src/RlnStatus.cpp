@@ -89,6 +89,7 @@ QVariantMap topUpRow(const QJsonObject& p)
     const QString why = str(p, "fallback_reason");
     if (!why.isEmpty())
         r.insert(QStringLiteral("note"), QStringLiteral("Why not free: %1").arg(why));
+    r.insert(QStringLiteral("hint"), fallbackHint(why));
     return r;
 }
 
@@ -123,8 +124,13 @@ QVariantMap provisioningRow(const QJsonObject& p, qint64 tryingForSec)
                    QStringLiteral("The node reports a step this app doesn't know: \"%1\".").arg(step));
     }
     r.insert(QStringLiteral("step"), step);
-    if (!why.isEmpty())
+    if (!why.isEmpty()) {
         r.insert(QStringLiteral("note"), QStringLiteral("Last try: %1").arg(why));
+        // Still looking, but a try already fell back: say what that means. No fallback yet: the
+        // "Looking for an allocator" detail is enough.
+        if (step == QLatin1String("delegating"))
+            r.insert(QStringLiteral("hint"), fallbackHint(why));
+    }
     return r;
 }
 
@@ -145,7 +151,8 @@ QVariantMap rowBeforeQuery(const QJsonObject& rlnState, Registry which, bool nod
     const QString notStarted = QStringLiteral("Not started");
     if (!nodeCreated)
         return row(kNotStarted, notStarted,
-                   QStringLiteral("Messaging isn't running yet. Open an app that uses it (Feedback, Booth, Chat)."));
+                   QStringLiteral("The messaging node isn't running yet. It starts when you open an app that "
+                                  "sends messages, such as Chat, Radio or Feedback. This page updates by itself."));
 
     const QString state = str(rlnState, "state");
     const QString message = str(rlnState, "message");
@@ -230,11 +237,64 @@ QVariantMap rowFromMembership(const QString& answer, int epochSizeSec, qint64 tr
     if (state == QLatin1String("unknown")) {
         if (o.value(QStringLiteral("provisioning")).isObject())
             return provisioningRow(o.value(QStringLiteral("provisioning")).toObject(), tryingForSec);
-        return row(kNotStarted, QStringLiteral("No membership"),
-                   QStringLiteral("The node has none for this registry and isn't getting one."));
+        QVariantMap r = row(kNotStarted, QStringLiteral("No membership"),
+                            QStringLiteral("The node has none for this registry and isn't getting one."));
+        r.insert(QStringLiteral("noMembership"), true);
+        return r;
     }
     return row(kUnknown, QStringLiteral("Unknown"),
                QStringLiteral("The node reports a membership state this app doesn't know: \"%1\".").arg(state));
+}
+
+bool isNoMembership(const QVariantMap& row)
+{
+    return row.value(QStringLiteral("noMembership")).toBool();
+}
+
+QVariantMap holdNoMembership(const QVariantMap& r, qint64 sinceMs, qint64 nowMs)
+{
+    if (!isNoMembership(r) || nowMs - sinceMs >= kNoMembershipGraceMs)
+        return r;
+    return row(kChecking, QStringLiteral("Checking"), QStringLiteral("Checking RLN…"));
+}
+
+QVariantMap NoMembershipHold::apply(const QString& registryId, const QVariantMap& r, qint64 nowMs)
+{
+    if (!isNoMembership(r)) {
+        m_sinceMs.remove(registryId);
+        return r;
+    }
+    const qint64 since = m_sinceMs.value(registryId, nowMs);
+    m_sinceMs.insert(registryId, since);
+    return holdNoMembership(r, since, nowMs);
+}
+
+QString fallbackClass(const QString& reason)
+{
+    const auto has = [&reason](const char* s) { return reason.contains(QLatin1String(s), Qt::CaseInsensitive); };
+    if (has("credential already used"))
+        return QStringLiteral("credential_used");
+    if (has("timeout") || has("timed out") || has("no answer within"))
+        return QStringLiteral("timeout");
+    if (has("no allocator yet") || has("not joined") || has("no allocator found") || has("Failed to lookup")
+        || has("dial failed"))
+        return QStringLiteral("not_found");
+    return QStringLiteral("other");
+}
+
+QString fallbackHint(const QString& reason)
+{
+    const QString c = fallbackClass(reason);
+    if (c == QLatin1String("credential_used"))
+        return QStringLiteral("This node already used its free membership. Top up to register.");
+    if (c == QLatin1String("timeout"))
+        return QStringLiteral("The allocator didn't answer in time, and it may have used up this node's free "
+                              "membership already. Top up to register now.");
+    if (c == QLatin1String("not_found"))
+        return QStringLiteral("Still looking for an allocator. It retries every minute. You can also top up to "
+                              "register now.");
+    return QStringLiteral("Top up to register now. Restarting Basecamp and opening an app that sends messages "
+                          "tries the allocator again.");
 }
 
 QVariantMap sharedTopUp(const QVariantMap& messaging, const QVariantMap& mix)

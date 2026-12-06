@@ -76,6 +76,7 @@ void RlnUiBackend::refresh()
                 readMemberships(state);
                 return;
             }
+            m_noMembership.clear();
             // Not Ready: find out whether there is a node at all (getConnectionStatus fails before
             // createNode has run). This app never creates one; the next poll picks it up.
             modules().delivery_module.getConnectionStatusAsyncResult(
@@ -124,8 +125,11 @@ void RlnUiBackend::readMemberships(const QJsonObject& rlnState)
                     // Two passes: the first tells whether it is delegating, the second words it
                     // with how long this app has seen that.
                     const QVariantMap first = rln_status::rowFromMembership(r.value, scope.epochSizeSec, 0);
-                    out = rln_status::rowFromMembership(r.value, scope.epochSizeSec,
-                                                        tryingFor(scope.registryId, first));
+                    const QVariantMap row = rln_status::rowFromMembership(r.value, scope.epochSizeSec,
+                                                                          tryingFor(scope.registryId, first));
+                    // Ready, but no membership and none coming: may be the gap before the node
+                    // starts this registry's search; "Checking" for up to a minute.
+                    out = m_noMembership.apply(scope.registryId, row, QDateTime::currentMSecsSinceEpoch());
                 }
                 finish();
             },

@@ -16,8 +16,13 @@ It refreshes every 10 seconds and has a Refresh button. It is strictly read-only
 nothing, signs nothing, moves no value, and never starts the messaging node. The first app to
 create the shared delivery node fixes its config for every app until Basecamp restarts, so that
 choice belongs to the apps that use messaging (Feedback, Booth, Chat), not to a status page. With
-no node yet, both rows say "Messaging isn't running yet" and the app keeps checking; once another
-app starts the node, the rows fill in on the next check.
+no node yet, both rows say "The messaging node isn't running yet" and the app keeps checking; once
+another app starts the node, the rows fill in on the next check.
+
+When the node had to fall back to a paid registration, a row shows the reason it gave and a hint
+on what that means (free membership already used, allocator timed out, still looking, or other).
+Right after one registry turns active, the next one reads "No membership" for a few seconds before
+its own search starts; the row shows "Checking" for up to 60 s instead.
 
 Built for Testnet v0.4 / Basecamp 0.4.0: `delivery_module` 0.4.0, `rln_module` 0.20.0 (which
 pulls `rln_lez_module` 6.3.0 and `membership_allocation_client_module` 0.3.3).

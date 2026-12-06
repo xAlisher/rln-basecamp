@@ -8,6 +8,7 @@
 // Plain functions over QtCore only, so tests/run-unit.sh covers every shape without a running
 // Basecamp. The backend calls them and publishes the result; the view only renders it.
 
+#include <QHash>
 #include <QJsonObject>
 #include <QString>
 #include <QVariantMap>
@@ -25,6 +26,7 @@ inline constexpr const char* kTopUp = "topup";            // waiting for the pay
 inline constexpr const char* kRefused = "refused";        // the node gave up, or it failed
 inline constexpr const char* kNotStarted = "notStarted";  // RLN isn't up (or no node yet)
 inline constexpr const char* kUnknown = "unknown";        // an answer this app can't read
+inline constexpr const char* kChecking = "checking";      // "No membership" held while the node may start
 
 struct Scope {
     QString registryId;
@@ -46,6 +48,33 @@ QVariantMap rowBeforeQuery(const QJsonObject& rlnState, Registry which, bool nod
 // `tryingForSec` is how long this app has seen the node looking for an allocator for this
 // registry (0 when unknown); from a minute on it is said in the automatic row.
 QVariantMap rowFromMembership(const QString& answer, int epochSizeSec, qint64 tryingForSec);
+
+// Right after Relay turns active, Mix reads "unknown" with no provisioning ("No membership") for a
+// poll or two before its own allocator search starts. So a row that reads "No membership" while
+// the node is Ready shows "Checking" until it has held for kNoMembershipGraceMs since this app
+// first saw it (`sinceMs`); after that it shows as "No membership". Any other row passes through.
+inline constexpr qint64 kNoMembershipGraceMs = 60 * 1000;
+bool isNoMembership(const QVariantMap& row);
+QVariantMap holdNoMembership(const QVariantMap& row, qint64 sinceMs, qint64 nowMs);
+
+// The per-registry clock for holdNoMembership: starts when a registry first reads "No membership",
+// resets as soon as it reads anything else (or the node stops being Ready: clear()).
+class NoMembershipHold
+{
+public:
+    QVariantMap apply(const QString& registryId, const QVariantMap& row, qint64 nowMs);
+    void clear() { m_sinceMs.clear(); }
+
+private:
+    QHash<QString, qint64> m_sinceMs;
+};
+
+// What a free-text provisioning fallback_reason means, for the hint under a funded-fallback row:
+// "credential_used", "timeout", "not_found" or "other". rln_module has no reason code yet
+// (logos-co/logos-rln-module#7), so this matches words, case-insensitively, in that order.
+QString fallbackClass(const QString& reason);
+// The hint for that class, the same words in rln_ui, receiver_ui and feedback_ui.
+QString fallbackHint(const QString& reason);
 
 // When both rows wait for funds from the same payer: {payer, payerAddress, totalTokens,
 // balanceTokens?}. Empty otherwise.
