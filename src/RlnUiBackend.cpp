@@ -149,8 +149,9 @@ qint64 RlnUiBackend::tryingFor(const QString& registryId, const QVariantMap& row
     return (now - since) / 1000;
 }
 
-void RlnUiBackend::publish(const QVariantMap& messaging, const QVariantMap& mix)
+void RlnUiBackend::publish(const QVariantMap& messaging, const QVariantMap& mixIn)
 {
+    const QVariantMap mix = rln_status::mixWhileMessagingPending(messaging, mixIn);
     // A row that asks for funds also gets the payer's initial key, the only thing a first transfer
     // into a never-funded account can name. rln_lez_module.wallet_status answers from local state.
     const QString topUp = QString::fromLatin1(rln_status::kTopUp);

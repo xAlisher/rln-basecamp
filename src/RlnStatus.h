@@ -27,6 +27,7 @@ inline constexpr const char* kRefused = "refused";        // the node gave up, o
 inline constexpr const char* kNotStarted = "notStarted";  // RLN isn't up (or no node yet)
 inline constexpr const char* kUnknown = "unknown";        // an answer this app can't read
 inline constexpr const char* kChecking = "checking";      // "No membership" held while the node may start
+inline constexpr const char* kWaiting = "waiting";      // waits for another registry first (Mix for Messaging)
 
 struct Scope {
     QString registryId;
@@ -73,7 +74,8 @@ private:
 // "credential_used", "timeout", "not_found" or "other". rln_module has no reason code yet
 // (logos-co/logos-rln-module#7), so this matches words, case-insensitively, in that order.
 QString fallbackClass(const QString& reason);
-// The hint for that class, the same words in rln_ui, receiver_ui and feedback_ui.
+// Why there's no free membership, in plain words, for that class (no call to action: the row says what
+// the node waits for).
 QString fallbackHint(const QString& reason);
 
 // When both rows wait for funds from the same payer: {payer, payerAddress, totalTokens,
@@ -90,6 +92,10 @@ QString initialKeyFor(const QString& payerHex, const QString& walletStatusJson);
 
 // The account id (64 hex) of the public account whose first key is `initialKey` (66 hex), or empty.
 QString accountIdForInitialKey(const QString& initialKey);
+
+// Mix while Messaging isn't active: the node asks for Mix only after Messaging is active, so a Mix
+// "No membership" then means waiting, not broken. Any other Mix row is returned unchanged.
+QVariantMap mixWhileMessagingPending(const QVariantMap& messaging, const QVariantMap& mix);
 
 // --- helpers, exposed for tests ---
 

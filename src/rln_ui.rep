@@ -3,7 +3,7 @@
 // renders rows and asks for a refresh. Read-only: nothing here moves value.
 class RlnUiBackend
 {
-    // One row per registry; keys from RlnStatus.h: kind (active | automatic | topup | refused |
+    // One row per registry; keys from RlnStatus.h: kind (active | automatic | topup | refused | waiting |
     // notStarted | checking | unknown), title, detail, and per kind: leafIndex, rateLimit (active);
     // step, note, hint? (automatic); payer (hex), payerAddress (base58), requiredTokens, breakdown,
     // balanceTokens?, note?, hint (topup). Empty until the first read finished, so the view shows nothing it guessed.

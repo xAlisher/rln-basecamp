@@ -145,7 +145,7 @@ Rectangle {
                     spacing: Theme.spacing.small
                     LogosText {
                         Layout.fillWidth: true
-                        text: qsTr("Both need a top-up from the same account")
+                        text: qsTr("Both need funds from the same account")
                         font.weight: Theme.typography.weightBold
                         wrapMode: Text.WordWrap
                     }
@@ -227,10 +227,11 @@ Rectangle {
                     text: ({
                             active: qsTr("Active"),
                             automatic: qsTr("In progress"),
-                            topup: qsTr("Top-up needed"),
+                            topup: qsTr("Needs funds"),
                             refused: qsTr("Refused"),
                             notStarted: qsTr("Not started"),
-                            checking: qsTr("Checking")
+                            checking: qsTr("Checking"),
+                            waiting: qsTr("Waiting")
                         })[statusRow.kind] ?? qsTr("Unknown")
                     color: statusRow.kind === "active" ? Theme.palette.success : statusRow.kind === "automatic" ? Theme.palette.warning : (statusRow.kind === "topup" || statusRow.kind === "refused") ? Theme.palette.error : Theme.palette.textSecondary
                 }
@@ -245,6 +246,8 @@ Rectangle {
             LogosText {
                 objectName: statusRow.objectName + ".title"
                 Layout.fillWidth: true
+                // The badge already says "Needs funds".
+                visible: !statusRow.topUp
                 Layout.topMargin: Theme.spacing.tiny
                 text: statusRow.row.title ?? ""
                 font.weight: Theme.typography.weightMedium
@@ -269,10 +272,12 @@ Rectangle {
                 baseUnits: statusRow.row.required ?? ""
                 initialKey: statusRow.row.initialKey ?? ""
                 neverFunded: statusRow.row.balanceIsZero ?? true
+                breakdown: statusRow.row.breakdown ?? ""
+                allocatorAnswer: statusRow.row.note ?? ""
             }
             LogosText {
                 Layout.fillWidth: true
-                visible: text.length > 0
+                visible: text.length > 0 && !statusRow.topUp
                 text: statusRow.row.breakdown ?? ""
                 color: Theme.palette.textTertiary
                 font.pixelSize: Theme.typography.secondaryText
@@ -280,7 +285,7 @@ Rectangle {
             }
             LogosText {
                 Layout.fillWidth: true
-                visible: text.length > 0
+                visible: text.length > 0 && !statusRow.topUp
                 text: statusRow.row.note ?? ""
                 color: Theme.palette.textTertiary
                 font.pixelSize: Theme.typography.secondaryText
@@ -388,8 +393,8 @@ Rectangle {
         }
     }
 
-    // Where to send, how much, and what happens next. Copy buttons put the full values on the
-    // clipboard: the LEZ address as the LEZ wallet takes it (base58), the amount in TestToken.
+    // What to do, as numbered steps, then the values behind them folded under "Details". The command
+    // carries the key and the amount, so a never-funded account needs nothing else on screen.
     component TopUpDetails: ColumnLayout {
         id: details
 
@@ -405,9 +410,13 @@ Rectangle {
         property string initialKey
         // Holds nothing: may never have received anything, so only its initial key can fund it.
         property bool neverFunded: true
-        readonly property string docsUrl: "https://docs.logos.co/lez/rln/register-rln-membership-from-basecamp"
+        property string breakdown
+        property string allocatorAnswer
+        property bool open: false
         readonly property string cliCommand: "wallet auth-transfer send --from Public/<your account> --to-initial-key "
                                              + details.initialKey + " --amount " + details.baseUnits
+        readonly property bool byCli: details.neverFunded && details.initialKey.length > 0
+        readonly property bool byDocs: details.neverFunded && details.initialKey.length === 0
 
         function middle(s) {
             return s.length > 16 ? s.slice(0, 6) + "…" + s.slice(-6) : s;
@@ -415,8 +424,57 @@ Rectangle {
 
         spacing: Theme.spacing.small
 
+        // 1 · the action
+        Step {
+            number: "1"
+            visible: details.byCli
+            text: qsTr("Copy this command:")
+            LogosCopyableText {
+                objectName: "rlnCopyCommand"
+                Layout.fillWidth: true
+                text: qsTr("wallet auth-transfer send … --amount %1").arg(details.baseUnits)
+                copyText: details.cliCommand
+            }
+        }
+        Step {
+            number: "2"
+            visible: details.byCli
+            text: qsTr("Run it with the LEZ wallet CLI, with <your account> replaced by an account that holds TestToken. The LEZ app can't send to a new account yet.")
+        }
+        Step {
+            number: "1"
+            visible: details.byDocs
+            text: qsTr("This account is new, so it can only be funded by its initial key, which this app couldn't read. Follow the docs to read it and send with the LEZ wallet CLI.")
+            DocsLink {}
+        }
+        Step {
+            number: "1"
+            visible: !details.neverFunded
+            text: qsTr("Send %1 TestToken from the LEZ app to this account:").arg(details.amountTokens)
+            LogosCopyableText {
+                objectName: "rlnCopyAddress"
+                Layout.fillWidth: true
+                text: details.middle(details.payerAddress)
+                copyText: details.payerAddress
+            }
+        }
+        // last · what happens next
+        Step {
+            number: details.byCli ? "3" : "2"
+            text: details.hasBalance
+                  ? qsTr("Basecamp registers by itself once the funds arrive. Balance now: %1 TestToken.").arg(details.balanceTokens)
+                  : qsTr("Basecamp registers by itself once the funds arrive.")
+        }
+
+        LogosLink {
+            objectName: "rlnDetailsToggle"
+            text: details.open ? qsTr("Hide details") : qsTr("Details: account, cost, docs")
+            font.pixelSize: Theme.typography.secondaryText
+            onActivated: details.open = !details.open
+        }
         GridLayout {
             Layout.fillWidth: true
+            visible: details.open
             // Labels above the values when there is no room beside them (phone width).
             columns: details.width < 400 ? 1 : 2
             columnSpacing: Theme.spacing.medium
@@ -433,118 +491,115 @@ Rectangle {
                 copyText: details.amountTokens
             }
             LogosText {
-                text: qsTr("To account")
+                visible: details.breakdown.length > 0
+                text: qsTr("Cost")
+                color: Theme.palette.textSecondary
+            }
+            LogosText {
+                Layout.fillWidth: true
+                visible: details.breakdown.length > 0
+                text: details.breakdown
+                color: Theme.palette.textSecondary
+                wrapMode: Text.WordWrap
+            }
+            LogosText {
+                text: qsTr("Account")
                 color: Theme.palette.textSecondary
             }
             LogosCopyableText {
-                objectName: "rlnCopyAddress"
+                objectName: "rlnCopyAccount"
                 Layout.fillWidth: true
                 text: details.middle(details.payerAddress)
                 copyText: details.payerAddress
             }
             LogosText {
-                text: qsTr("Same, in hex")
-                color: Theme.palette.textTertiary
-                font.pixelSize: Theme.typography.secondaryText
+                text: qsTr("In hex")
+                color: Theme.palette.textSecondary
             }
             LogosCopyableText {
                 objectName: "rlnCopyHex"
                 Layout.fillWidth: true
                 text: details.middle(details.payer)
                 copyText: details.payer
-                textColor: Theme.palette.textTertiary
             }
             LogosText {
-                visible: details.hasBalance
-                text: qsTr("Balance now")
+                visible: details.initialKey.length > 0
+                text: qsTr("Initial key")
                 color: Theme.palette.textSecondary
             }
-            LogosText {
-                objectName: "rlnBalance"
+            LogosCopyableText {
+                objectName: "rlnCopyInitialKey"
                 Layout.fillWidth: true
-                visible: details.hasBalance
-                text: qsTr("%1 TestToken").arg(details.balanceTokens)
+                visible: details.initialKey.length > 0
+                text: details.middle(details.initialKey)
+                copyText: details.initialKey
             }
         }
         LogosText {
             Layout.fillWidth: true
-            visible: !details.neverFunded
-            text: qsTr("Send it from the LEZ wallet app. Basecamp registers by itself once the balance arrives; there is nothing to click here.")
-            color: Theme.palette.textSecondary
+            visible: details.open && details.allocatorAnswer.length > 0
+            text: details.allocatorAnswer
+            color: Theme.palette.textTertiary
             font.pixelSize: Theme.typography.secondaryText
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
-        // A never-funded LEZ account takes its first transfer only by its initial key, and the LEZ
-        // app can't send to one yet (logos-execution-zone#1197): only the wallet CLI can.
+        DocsLink {
+            visible: details.open && !details.byDocs
+        }
+    }
+
+    // A numbered step: the number, its sentence, and any control under the sentence.
+    component Step: RowLayout {
+        id: step
+
+        property string number
+        property string text
+        default property alias content: stepBody.data
+
+        Layout.fillWidth: true
+        spacing: Theme.spacing.small
+
+        LogosText {
+            Layout.alignment: Qt.AlignTop
+            Layout.preferredWidth: Theme.spacing.large
+            text: step.number
+            color: Theme.palette.textTertiary
+            font.weight: Theme.typography.weightBold
+        }
         ColumnLayout {
+            id: stepBody
+
             Layout.fillWidth: true
-            visible: details.neverFunded
-            spacing: Theme.spacing.small
-
+            spacing: Theme.spacing.tiny
             LogosText {
                 Layout.fillWidth: true
-                text: details.initialKey.length > 0
-                      ? qsTr("This account hasn't received anything yet, so the first transfer must name its initial key, not the address. The LEZ wallet app can't send to an initial key yet; use the LEZ wallet CLI from an account that holds TestToken:")
-                      : qsTr("This account hasn't received anything yet, so the first transfer must name its initial key, which this app couldn't confirm. The docs below show how to read it and send with the LEZ wallet CLI.")
+                text: step.text
                 color: Theme.palette.textSecondary
-                font.pixelSize: Theme.typography.secondaryText
                 wrapMode: Text.WordWrap
             }
-            GridLayout {
-                Layout.fillWidth: true
-                visible: details.initialKey.length > 0
-                columns: details.width < 400 ? 1 : 2
-                columnSpacing: Theme.spacing.medium
-                rowSpacing: Theme.spacing.tiny
+        }
+    }
 
-                LogosText {
-                    text: qsTr("Initial key")
-                    color: Theme.palette.textSecondary
-                }
-                LogosCopyableText {
-                    objectName: "rlnCopyInitialKey"
-                    Layout.fillWidth: true
-                    text: details.middle(details.initialKey)
-                    copyText: details.initialKey
-                }
-                LogosText {
-                    text: qsTr("Command")
-                    color: Theme.palette.textSecondary
-                }
-                LogosCopyableText {
-                    objectName: "rlnCopyCommand"
-                    Layout.fillWidth: true
-                    text: qsTr("wallet auth-transfer send … --amount %1").arg(details.baseUnits)
-                    copyText: details.cliCommand
-                }
-            }
-            LogosText {
-                Layout.fillWidth: true
-                visible: details.initialKey.length > 0
-                text: qsTr("Replace <your account> with your account id. The amount is in base units (%1 TestToken). After this first transfer the address works from any wallet, and Basecamp registers by itself once the balance arrives.").arg(details.amountTokens)
-                color: Theme.palette.textTertiary
-                font.pixelSize: Theme.typography.secondaryText
-                wrapMode: Text.WordWrap
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Theme.spacing.small
-                // Tapping the link copies it too; it never opens a browser.
-                LogosLink {
-                    objectName: "rlnTopUpDocsLink"
-                    Layout.fillWidth: true
-                    text: details.docsUrl
-                    font.pixelSize: Theme.typography.secondaryText
-                    elide: Text.ElideMiddle
-                    onActivated: topUpDocsCopy.copy()
-                }
-                LogosCopyButton {
-                    id: topUpDocsCopy
-                    objectName: "rlnTopUpDocsCopy"
-                    Layout.alignment: Qt.AlignVCenter
-                    value: details.docsUrl
-                }
-            }
+    // The docs page for funding the payer by hand. Tapping the link copies it, like the copy button; it
+    // never opens a browser.
+    component DocsLink: RowLayout {
+        readonly property string url: "https://docs.logos.co/lez/rln/register-rln-membership-from-basecamp"
+
+        Layout.fillWidth: true
+        spacing: Theme.spacing.small
+        LogosLink {
+            objectName: "rlnTopUpDocsLink"
+            Layout.fillWidth: true
+            text: parent.url
+            font.pixelSize: Theme.typography.secondaryText
+            elide: Text.ElideMiddle
+            onActivated: docsCopy.copy()
+        }
+        LogosCopyButton {
+            id: docsCopy
+            objectName: "rlnTopUpDocsCopy"
+            Layout.alignment: Qt.AlignVCenter
+            value: parent.url
         }
     }
 }

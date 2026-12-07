@@ -77,8 +77,12 @@ QVariantMap topUpRow(const QJsonObject& p)
                                   "the amount. Nothing to send yet."));
 
     const QString requiredTokens = tokensFromBaseUnits(required);
-    QVariantMap r = row(kTopUp, QStringLiteral("Needs a top-up"),
-                        QStringLiteral("Send %1 TestToken to this account to register.").arg(requiredTokens));
+    const QString why = str(p, "fallback_reason");
+    const QString waiting = fallbackClass(why) == QLatin1String("not_found")
+                                ? QStringLiteral("Meanwhile this node can pay for its own: it's waiting for %1 TestToken.")
+                                : QStringLiteral("So this node pays for its own and is waiting for %1 TestToken.");
+    QVariantMap r = row(kTopUp, QStringLiteral("Needs funds"),
+                        fallbackHint(why) + QLatin1Char(' ') + waiting.arg(requiredTokens));
     r.insert(QStringLiteral("payer"), payer);
     r.insert(QStringLiteral("payerAddress"), base58FromHex64(payer));
     r.insert(QStringLiteral("required"), required);
@@ -93,10 +97,8 @@ QVariantMap topUpRow(const QJsonObject& p)
     // fund it. Unknown counts as nothing.
     r.insert(QStringLiteral("balanceIsZero"), !hasBalance || stripLeadingZeros(balance).isEmpty() ||
                                                   stripLeadingZeros(balance) == QLatin1String("0"));
-    const QString why = str(p, "fallback_reason");
     if (!why.isEmpty())
-        r.insert(QStringLiteral("note"), QStringLiteral("Why not free: %1").arg(why));
-    r.insert(QStringLiteral("hint"), fallbackHint(why));
+        r.insert(QStringLiteral("note"), QStringLiteral("Allocator's answer: %1").arg(why));
     return r;
 }
 
@@ -293,15 +295,14 @@ QString fallbackHint(const QString& reason)
 {
     const QString c = fallbackClass(reason);
     if (c == QLatin1String("credential_used"))
-        return QStringLiteral("This node already used its free membership. Top up to register.");
+        return QStringLiteral("The free membership didn't reach this node. The allocator gives each node only one "
+                              "and says it's already used, usually because an earlier answer came too late.");
     if (c == QLatin1String("timeout"))
-        return QStringLiteral("The allocator didn't answer in time, and it may have used up this node's free "
-                              "membership already. Top up to register now.");
+        return QStringLiteral("The allocator didn't answer in time. It gives each node only one free membership, "
+                              "and the late answer may have used it.");
     if (c == QLatin1String("not_found"))
-        return QStringLiteral("Still looking for an allocator. It retries every minute. You can also top up to "
-                              "register now.");
-    return QStringLiteral("Top up to register now. Restarting Basecamp and opening an app that sends messages "
-                          "tries the allocator again.");
+        return QStringLiteral("No allocator has answered yet. It keeps trying every minute.");
+    return QStringLiteral("No allocator granted a free membership.");
 }
 
 QVariantMap sharedTopUp(const QVariantMap& messaging, const QVariantMap& mix)
@@ -432,6 +433,14 @@ QString initialKeyFor(const QString& payerHex, const QString& walletStatusJson)
         return {};
     const QString key = st.value(QStringLiteral("payer_public_key")).toString().toLower();
     return accountIdForInitialKey(key) == payer ? key : QString();
+}
+
+QVariantMap mixWhileMessagingPending(const QVariantMap& messaging, const QVariantMap& mix)
+{
+    if (!isNoMembership(mix) || messaging.value(QStringLiteral("kind")).toString() == QLatin1String(kActive))
+        return mix;
+    return row(kWaiting, QStringLiteral("Waits for Messaging"),
+               QStringLiteral("The node asks for Mix once its Messaging membership is active."));
 }
 
 }  // namespace rln_status

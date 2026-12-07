@@ -177,14 +177,15 @@ int main()
         CHECK_EQ(field(r, "payerAddress"), "6sd2zxevgjWxdFzsqBQQAcFp9ikktmCQUzCjEcJwcknR");
         CHECK_EQ(field(r, "required"), "187800000");
         CHECK_EQ(field(r, "requiredTokens"), "0.1878");
-        CHECK_EQ(field(r, "detail"), "Send 0.1878 TestToken to this account to register.");
+        CHECK_EQ(field(r, "detail"), "No allocator granted a free membership. So this node pays for its own and is "
+                                     "waiting for 0.1878 TestToken.");
         CHECK_EQ(field(r, "breakdown"), "0.006 TestToken for the membership plus 0.1818 TestToken kept for fees.");
         CHECK(!r.contains("balanceTokens"));  // no balance read yet: say nothing, don't say 0
         const QVariantMap b = rowFromMembership(funding(R"(,"balance":"0","fallback_reason":"allocation_failed: timeout")"), 600, 0);
         CHECK_EQ(kind(b), kTopUp);
         CHECK(b.contains("balanceTokens"));
         CHECK_EQ(field(b, "balanceTokens"), "0");
-        CHECK_EQ(field(b, "note"), "Why not free: allocation_failed: timeout");
+        CHECK_EQ(field(b, "note"), "Allocator's answer: allocation_failed: timeout");
         const QVariantMap part = rowFromMembership(funding(R"(,"balance":"50000000")"), 600, 0);
         CHECK_EQ(field(part, "balanceTokens"), "0.05");
         // uppercase hex from the node is the same account
@@ -261,30 +262,28 @@ int main()
         CHECK_EQ(fallbackClass("no answer within 30 s"), "timeout");
         CHECK_EQ(fallbackClass(""), "other");
         CHECK_EQ(fallbackClass("allocation_failed: denied"), "other");
-        CHECK_EQ(fallbackHint(used), "This node already used its free membership. Top up to register.");
-        CHECK_EQ(fallbackHint(timeout),
-                 "The allocator didn't answer in time, and it may have used up this node's free membership already. "
-                 "Top up to register now.");
-        CHECK_EQ(fallbackHint("discovery not joined (0 peers)"),
-                 "Still looking for an allocator. It retries every minute. You can also top up to register now.");
-        CHECK_EQ(fallbackHint(""),
-                 "Top up to register now. Restarting Basecamp and opening an app that sends messages tries the "
-                 "allocator again.");
-        // only the "other" hint mentions a restart, and never as a promise
-        CHECK(!fallbackHint(used).contains("Restart") && !fallbackHint(timeout).contains("Restart")
-              && !fallbackHint("discovery not joined").contains("Restart"));
+        CHECK(fallbackHint(used).startsWith("The free membership didn't reach this node."));
+        CHECK(fallbackHint(timeout).startsWith("The allocator didn't answer in time."));
+        CHECK_EQ(fallbackHint("discovery not joined (0 peers)"), "No allocator has answered yet. It keeps trying every minute.");
+        CHECK_EQ(fallbackHint(""), "No allocator granted a free membership.");
+        // no hint promises that a restart helps, and none tells you to act: the row says what it waits for
+        for (const QString& r : {used, timeout, QStringLiteral("discovery not joined"), QString()})
+            CHECK(!fallbackHint(r).contains("estart") && !fallbackHint(r).contains("Top up"));
 
-        // funded fallback: hint after the reason line, also with no reason
+        // funded fallback: why + what it waits for, in one detail; the raw answer as the note
         const QVariantMap t = rowFromMembership(funding(QStringLiteral(R"(,"fallback_reason":"%1")").arg(timeout)), 600, 0);
         CHECK_EQ(kind(t), kTopUp);
-        CHECK_EQ(field(t, "note"), "Why not free: " + timeout);
-        CHECK_EQ(field(t, "hint"), fallbackHint(timeout));
-        CHECK_EQ(field(rowFromMembership(funding(""), 600, 0), "hint"), fallbackHint(""));
+        CHECK_EQ(field(t, "title"), "Needs funds");
+        CHECK_EQ(field(t, "note"), "Allocator's answer: " + timeout);
+        CHECK(field(t, "detail").startsWith(fallbackHint(timeout) + " So this node pays for its own and is waiting for "));
+        CHECK(!t.contains("hint"));
+        const QVariantMap nf = rowFromMembership(funding(R"(,"fallback_reason":"discovery: no allocator yet")"), 600, 0);
+        CHECK(field(nf, "detail").contains("Meanwhile this node can pay for its own"));
         // delegating with a fallback reason: Last try + hint
         const QString d = QStringLiteral(R"({"state":"unknown","provisioning":{"step":"delegating","fallback_reason":"%1"}})").arg(used);
         const QVariantMap dr = rowFromMembership(d, 600, 0);
         CHECK_EQ(field(dr, "note"), "Last try: " + used);
-        CHECK_EQ(field(dr, "hint"), "This node already used its free membership. Top up to register.");
+        CHECK_EQ(field(dr, "hint"), fallbackHint(used));
         // delegating with no fallback yet: no hint
         CHECK(!rowFromMembership(R"({"state":"unknown","provisioning":{"step":"delegating"}})", 600, 0).contains("hint"));
         // other automatic steps carry no hint
@@ -375,6 +374,18 @@ int main()
         CHECK_EQ(sh.value("initialKey").toString(), key);
         CHECK_EQ(sh.value("totalBaseUnits").toString(), "375600000");
         CHECK(sh.value("balanceIsZero").toBool());
+    }
+
+    // --- Mix waits for Messaging ---
+    {
+        const QVariantMap none = rowFromMembership(R"({"state":"unknown","registry_id":"logos:testnet:m"})", 10, 0);
+        const QVariantMap topup{{"kind", QString::fromLatin1(kTopUp)}};
+        const QVariantMap active{{"kind", QString::fromLatin1(kActive)}};
+        CHECK_EQ(field(mixWhileMessagingPending(topup, none), "title"), "Waits for Messaging");
+        CHECK_EQ(kind(mixWhileMessagingPending(topup, none)), kWaiting);
+        CHECK_EQ(field(mixWhileMessagingPending(active, none), "title"), "No membership");
+        const QVariantMap mixTopup{{"kind", QString::fromLatin1(kTopUp)}, {"title", "Needs funds"}};
+        CHECK_EQ(field(mixWhileMessagingPending(topup, mixTopup), "title"), "Needs funds");
     }
 
     if (failures) {
