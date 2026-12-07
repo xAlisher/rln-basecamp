@@ -376,6 +376,31 @@ int main()
         CHECK(sh.value("balanceIsZero").toBool());
     }
 
+    // --- what to send: what's missing, not the whole amount ---
+    {
+        CHECK_EQ(subtractDecimal("187800000", "50000000"), "137800000");
+        CHECK_EQ(subtractDecimal("187800000", "187800000"), "0");
+        CHECK_EQ(subtractDecimal("187800000", "300000000"), "0");
+        CHECK_EQ(subtractDecimal("1000", "1"), "999");
+        CHECK_EQ(subtractDecimal("100000000000000000000000000", "1"), "99999999999999999999999999");
+        CHECK_EQ(subtractDecimal("12a", "1"), "");
+        const QVariantMap none = rowFromMembership(funding(""), 600, 0);
+        CHECK_EQ(field(none, "send"), "187800000");  // no balance read: the whole amount
+        const QVariantMap part = rowFromMembership(funding(R"(,"balance":"50000000")"), 600, 0);
+        CHECK_EQ(field(part, "send"), "137800000");
+        CHECK_EQ(field(part, "sendTokens"), "0.1378");
+        CHECK(field(part, "detail").endsWith("It holds 0.05, so 0.1378 more."));
+        const QVariantMap full = rowFromMembership(funding(R"(,"balance":"200000000")"), 600, 0);
+        CHECK_EQ(field(full, "send"), "0");
+        const QVariantMap zero = rowFromMembership(funding(R"(,"balance":"0")"), 600, 0);
+        CHECK_EQ(field(zero, "send"), "187800000");
+        CHECK(!field(zero, "detail").contains("It holds"));
+        // both rows from one payer: what's missing from the total
+        const QVariantMap sh = sharedTopUp(part, part);
+        CHECK_EQ(sh.value("totalBaseUnits").toString(), "375600000");
+        CHECK_EQ(sh.value("send").toString(), "325600000");
+    }
+
     // --- Mix waits for Messaging ---
     {
         const QVariantMap none = rowFromMembership(R"({"state":"unknown","registry_id":"logos:testnet:m"})", 10, 0);

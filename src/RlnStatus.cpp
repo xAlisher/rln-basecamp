@@ -81,8 +81,15 @@ QVariantMap topUpRow(const QJsonObject& p)
     const QString waiting = fallbackClass(why) == QLatin1String("not_found")
                                 ? QStringLiteral("Meanwhile this node can pay for its own: it's waiting for %1 TestToken.")
                                 : QStringLiteral("So this node pays for its own and is waiting for %1 TestToken.");
-    QVariantMap r = row(kTopUp, QStringLiteral("Needs funds"),
-                        fallbackHint(why) + QLatin1Char(' ') + waiting.arg(requiredTokens));
+    // What to send: what's missing, not the whole amount, when the payer already holds some.
+    const QString send = hasBalance ? subtractDecimal(required, balance) : required;
+    QString detail = fallbackHint(why) + QLatin1Char(' ') + waiting.arg(requiredTokens);
+    if (hasBalance && send != required)
+        detail += QStringLiteral(" It holds %1, so %2 more.")
+                      .arg(tokensFromBaseUnits(balance), tokensFromBaseUnits(send));
+    QVariantMap r = row(kTopUp, QStringLiteral("Needs funds"), detail);
+    r.insert(QStringLiteral("send"), send);
+    r.insert(QStringLiteral("sendTokens"), tokensFromBaseUnits(send));
     r.insert(QStringLiteral("payer"), payer);
     r.insert(QStringLiteral("payerAddress"), base58FromHex64(payer));
     r.insert(QStringLiteral("required"), required);
@@ -91,8 +98,10 @@ QVariantMap topUpRow(const QJsonObject& p)
         r.insert(QStringLiteral("breakdown"),
                  QStringLiteral("%1 TestToken for the membership plus %2 TestToken kept for fees.")
                      .arg(tokensFromBaseUnits(price), tokensFromBaseUnits(feeReserve)));
-    if (hasBalance)
+    if (hasBalance) {
+        r.insert(QStringLiteral("balance"), balance);
         r.insert(QStringLiteral("balanceTokens"), tokensFromBaseUnits(balance));
+    }
     // A payer that holds nothing may never have received anything: then only its initial key can
     // fund it. Unknown counts as nothing.
     r.insert(QStringLiteral("balanceIsZero"), !hasBalance || stripLeadingZeros(balance).isEmpty() ||
@@ -322,11 +331,20 @@ QVariantMap sharedTopUp(const QVariantMap& messaging, const QVariantMap& mix)
                   {QStringLiteral("payerAddress"), messaging.value(QStringLiteral("payerAddress"))},
                   {QStringLiteral("totalTokens"), tokensFromBaseUnits(total)},
                   {QStringLiteral("totalBaseUnits"), total},
+                  {QStringLiteral("send"), total},
+                  {QStringLiteral("sendTokens"), tokensFromBaseUnits(total)},
                   {QStringLiteral("balanceIsZero"), messaging.value(QStringLiteral("balanceIsZero"))}};
     if (messaging.contains(QStringLiteral("initialKey")))
         s.insert(QStringLiteral("initialKey"), messaging.value(QStringLiteral("initialKey")));
     if (messaging.contains(QStringLiteral("balanceTokens")))
         s.insert(QStringLiteral("balanceTokens"), messaging.value(QStringLiteral("balanceTokens")));
+    // One payer, one balance: what's missing from the total.
+    const QString held = messaging.value(QStringLiteral("balance")).toString();
+    if (isDigits(held)) {
+        const QString send = subtractDecimal(total, held);
+        s.insert(QStringLiteral("send"), send);
+        s.insert(QStringLiteral("sendTokens"), tokensFromBaseUnits(send));
+    }
     return s;
 }
 
@@ -342,6 +360,23 @@ QString tokensFromBaseUnits(const QString& baseUnits)
     while (frac.endsWith(QLatin1Char('0')))
         frac.chop(1);
     return frac.isEmpty() ? whole : whole + QLatin1Char('.') + frac;
+}
+
+QString subtractDecimal(const QString& a, const QString& b)
+{
+    if (!isDigits(a) || !isDigits(b))
+        return {};
+    const QString x = stripLeadingZeros(a), y = stripLeadingZeros(b);
+    if (x.size() < y.size() || (x.size() == y.size() && x < y))
+        return QStringLiteral("0");
+    QString out;
+    int borrow = 0;
+    for (int i = x.size() - 1, j = y.size() - 1; i >= 0; --i, --j) {
+        int d = x.at(i).digitValue() - borrow - (j >= 0 ? y.at(j).digitValue() : 0);
+        borrow = d < 0 ? 1 : 0;
+        out.prepend(QChar(QLatin1Char('0' + (d + 10) % 10)));
+    }
+    return stripLeadingZeros(out);
 }
 
 QString addDecimal(const QString& a, const QString& b)
