@@ -350,22 +350,22 @@ int main()
         CHECK_EQ(base58FromHex64(accountIdForInitialKey(seven)), "N2k68narJVM21VGmt8V6nM5o9E38ASXxAwvLZzt7XjE");
         CHECK_EQ(accountIdForInitialKey("01" + seven.mid(2)), "");   // not Schnorr
         CHECK_EQ(accountIdForInitialKey(seven.left(64)), "");        // 32 bytes, no type
-        // public key 01..20 -> its key and account id (computed with the same formula in Python)
-        const QString pk = "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20";
+        // a real-shaped key: commitment = Sha256(DS || 01..20), its account id computed in Python
         const QString payer = "9bea94db9f9a459964c6a4cdec814a0cb50ffcbe04fe4903245b53442d57c5d0";
         const QString key = "00f1370d28f9ccb062715c26427f54c9bffc1db209d8ef5e382fe2ae4382675e6d";
         const auto status = [](const QString& p, const QString& k) {
             return QStringLiteral(R"({"state":"ready","ready":true,"payer":"%1","payer_public_key":"%2"})").arg(p, k);
         };
-        CHECK_EQ(initialKeyFor(payer, status(payer, pk)), key);
-        CHECK_EQ(initialKeyFor(payer.toUpper(), status(payer, pk.toUpper())), key);
+        CHECK_EQ(initialKeyFor(payer, status(payer, key)), key);
+        CHECK_EQ(initialKeyFor(payer.toUpper(), status(payer, key.toUpper())), key);
         // refusals: never a key that would fund another account
         const QString other = QString(64, QLatin1Char('a'));
-        CHECK_EQ(initialKeyFor(other, status(other, pk)), "");      // key doesn't give this payer
-        CHECK_EQ(initialKeyFor(payer, status(other, pk)), "");      // status names another payer
-        CHECK_EQ(initialKeyFor(payer, status(payer, "")), "");      // wallet holds no key for it
-        CHECK_EQ(initialKeyFor(payer, status(payer, pk.left(62))), "");
-        CHECK_EQ(initialKeyFor(payer, status(payer, pk.left(62) + "zz")), "");
+        CHECK_EQ(initialKeyFor(other, status(other, key)), "");               // key doesn't give this payer
+        CHECK_EQ(initialKeyFor(payer, status(other, key)), "");               // status names another payer
+        CHECK_EQ(initialKeyFor(payer, status(payer, "")), "");                // wallet holds no key for it
+        CHECK_EQ(initialKeyFor(payer, status(payer, key.mid(2))), "");        // 32 bytes, no key type
+        CHECK_EQ(initialKeyFor(payer, status(payer, "01" + key.mid(2))), ""); // not Schnorr
+        CHECK_EQ(initialKeyFor(payer, status(payer, key.left(64) + "zz")), "");
         CHECK_EQ(initialKeyFor(payer, ""), "");
         CHECK_EQ(initialKeyFor(payer, "not json"), "");
         // the shared top-up carries the key and the exact total for --amount

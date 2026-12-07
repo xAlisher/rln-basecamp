@@ -424,16 +424,13 @@ QString accountIdForInitialKey(const QString& initialKey)
 
 QString initialKeyFor(const QString& payerHex, const QString& walletStatusJson)
 {
+    // rln_lez_module >= 6.2: wallet_status's payer_public_key is already the payer's initial key,
+    // hex66 (key type byte, then the key commitment). Shown only if it gives this payer.
     const QJsonObject st = QJsonDocument::fromJson(walletStatusJson.toUtf8()).object();
     const QString payer = payerHex.toLower();
     if (!isHex64(payer) || st.value(QStringLiteral("payer")).toString().toLower() != payer)
         return {};
-    const QByteArray pk = bytesFromHex(st.value(QStringLiteral("payer_public_key")).toString());
-    if (pk.size() != 32)
-        return {};
-    // LEZ v0.4.1 lee/state_machine/src/signature/schnorr.rs Schnorr::commit.
-    static const QByteArray kKeyDomain("/LEE/v0.3/KeyCommitment/Schnorr/", 32);
-    const QString key = QStringLiteral("00") + QString::fromLatin1(sha256(kKeyDomain, pk).toHex());
+    const QString key = st.value(QStringLiteral("payer_public_key")).toString().toLower();
     return accountIdForInitialKey(key) == payer ? key : QString();
 }
 

@@ -81,11 +81,11 @@ QString fallbackHint(const QString& reason);
 QVariantMap sharedTopUp(const QVariantMap& messaging, const QVariantMap& mix);
 
 // The initial key a first transfer into a never-funded payer must name (LEZ v0.4.1 `wallet
-// auth-transfer send --to-initial-key`): "00" (Schnorr) + Sha256("/LEE/v0.3/KeyCommitment/Schnorr/"
-// || public key), 66 hex digits. Read from rln_lez_module.wallet_status. Empty unless that status
-// names the same payer, its public key is 32 bytes, and the account id the key gives (the chain's
-// own derivation, AccountId::for_initial_key) is that payer: a key that fails any check is never
-// shown, since funds sent to it would land in another account (G2, G3, G8).
+// auth-transfer send --to-initial-key`): hex66, the key type byte (00 = Schnorr) then the key
+// commitment. Read from rln_lez_module.wallet_status (payer_public_key, since 6.2). Empty unless that
+// status names the same payer and the account id the key gives (the chain's own derivation,
+// AccountId::for_initial_key) is that payer: a key that fails either check is never shown, since
+// funds sent to it would land in another account (G2, G3, G8).
 QString initialKeyFor(const QString& payerHex, const QString& walletStatusJson);
 
 // The account id (64 hex) of the public account whose first key is `initialKey` (66 hex), or empty.
