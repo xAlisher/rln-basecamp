@@ -108,12 +108,29 @@ Rectangle {
                     }
                 }
                 LogosButton {
+                    id: refreshButton
                     objectName: "rlnRefresh"
                     Layout.alignment: Qt.AlignTop | Qt.AlignLeft
+                    // As wide as its wider label, so the text beside it doesn't re-wrap every check. Measured
+                    // with two hidden copies of the same button, so the design system's own sizing decides.
+                    Layout.preferredWidth: Math.max(refreshIdle.implicitWidth, refreshBusy.implicitWidth)
                     compact: true
                     enabled: root.ready && !root.checking
-                    text: root.checking ? qsTr("Checking…") : qsTr("Refresh")
+                    text: root.checking ? refreshBusy.text : refreshIdle.text
                     onClicked: root.refresh()
+
+                    LogosButton {
+                        id: refreshIdle
+                        visible: false
+                        compact: true
+                        text: qsTr("Refresh")
+                    }
+                    LogosButton {
+                        id: refreshBusy
+                        visible: false
+                        compact: true
+                        text: qsTr("Checking…")
+                    }
                 }
             }
 
