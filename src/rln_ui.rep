@@ -1,22 +1,20 @@
-// Replica interface for rln_ui's backend module. QML gets this via logos.module("rln_ui").
-// READONLY props auto-emit change signals; the backend publishes RLN status onto them.
-// Slots are called from QML with logos.watch(backend.slot(args), onOk, onErr).
-class RlnUi
+// The view's interface to the backend (run as the core module rln_ui_backend). Data in, one slot out:
+// the backend reads delivery_module + rln_module and publishes a row per registry; the view only
+// renders rows and asks for a refresh. Read-only: nothing here moves value.
+class RlnUiBackend
 {
-    PROP(QString nodeRlnState="unknown" READONLY)     // delivery_module.rlnState().state (Ready, ...)
-    PROP(QString deliveryStatus="starting" READONLY)  // delivery connection status
-    PROP(QString membershipState="unknown" READONLY)  // get_membership_state -> unknown|pending|active|failed
-    PROP(int membershipCount=0 READONLY)              // get_memberships length
-    PROP(QString quota="n/a" READONLY)                // get_epoch_quota summary
-    PROP(QString registryId="" READONLY)              // rln registry (fleet)
-    PROP(QString rlnIdentifier="" READONLY)
-    PROP(int epochSizeSec=0 READONLY)
+    // One row per registry; keys from RlnStatus.h: kind (active | automatic | topup | refused | waiting |
+    // notStarted | checking | unknown), title, detail, and per kind: leafIndex, rateLimit (active);
+    // step, note, hint? (automatic); payer (hex), payerAddress (base58), requiredTokens, breakdown,
+    // balanceTokens?, note?, hint (topup). Empty until the first read finished, so the view shows nothing it guessed.
+    PROP(QVariantMap messaging READONLY)
+    PROP(QVariantMap mix READONLY)
+    // Both rows wait for funds from one payer: {payer, payerAddress, totalTokens, balanceTokens?}.
+    PROP(QVariantMap sharedTopUp READONLY)
+    // Wall-clock ms of the last finished read (0 before the first).
+    PROP(double checkedAtMs=0 READONLY)
+    // A read is in flight.
+    PROP(bool checking=false READONLY)
 
-    SLOT(void start())                 // bring up a logos.test delivery node + begin polling
-    SLOT(void refresh())               // one read cycle (also runs on a timer)
-
-    // membership actions (Epic 4) — return a short JSON/result string for the UI
-    SLOT(QString unlockKeystore())
-    SLOT(QString provisionWallet())
-    SLOT(QString registerMembership())
+    SLOT(void refresh())
 }

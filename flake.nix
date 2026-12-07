@@ -1,26 +1,31 @@
 {
-  description = "rln_ui — RLN membership app for Basecamp (first backend:module reference implementation)";
+  description = "rln_ui: RLN membership status for Logos Messaging (Basecamp app, backend:module)";
 
-  inputs = {
-    # Pinned to the rev bc-shell-clone builds its backend:module fixtures with.
-    logos-module-builder.url = "github:logos-co/logos-module-builder/de169fd45d7bdf6e28ce1f151b4c34880523ace9";
-
-    # Dependency module flakes, keyed by MODULE name so the builder can read their .lidl and
-    # generate the modules().<dep> wrappers. delivery public source tops out at v0.3.3 (live is
-    # 0.4.0, unreleased); rln's logos-rln-module subdir flake is 0.12.0 (matches live). The
-    # backend uses the version-tolerant modules().dynamic(...).invoke surface, so the .lidl
-    # version only needs to carry the methods we call (createNode/start/rlnState; rln reads).
-    delivery_module.url = "github:logos-co/logos-delivery-module/v0.3.3";
-    liblogos_rln_module.url = "github:logos-co/logos-rln-modules?dir=logos-rln-module";
+  nixConfig = {
+    extra-substituters = [ "https://cache.nix.logos.co/public" ];
+    extra-trusted-public-keys = [ "public:l4HrXgL4nw246+LBh2SOJyhz64BoGegOYLheT/iIAPU=" ];
   };
 
-  # A ui_qml module with a C++ backend builds with mkLogosQmlModule (NOT mkLogosModule, which is
-  # for pure backend modules and wants an impl header). It returns a full flake-outputs set.
-  # flakeInputs = inputs: dep inputs keyed by module name are auto-resolved + bundled.
+  inputs = {
+    # The builder rev logos-blockchain-ui builds its backend:module app with (runs on Basecamp 0.4.x).
+    logos-module-builder.url = "github:logos-co/logos-module-builder/a648b359eea0ac15f9928be825f3842caf5b1c13";
+    nix-bundle-lgx.url = "github:logos-co/nix-bundle-lgx";
+
+    # Dependencies, keyed by module name: the builder reads each one's LIDL contract and generates
+    # the typed modules().<name> client. Pinned to what Basecamp 0.4.0 installs from the catalog:
+    # delivery_module 0.4.0, and the rln_module rev that release pins (0.20.0).
+    delivery_module.url = "github:logos-co/logos-delivery-module/v0.4.0";
+    rln_module.url = "github:logos-co/logos-rln-module/3ecb3ee35697700d90d9b1d004cfd5c2e2064358";
+    # rln_lez_module 6.3.0 (LEZ v0.4.1), what Basecamp 0.4.1 installs: wallet_status gives the payer's
+    # public key, from which the app derives the initial key a first transfer must name.
+    rln_lez_module.url = "github:logos-co/logos-rln-lez-module/215be96";
+  };
+
   outputs = inputs@{ logos-module-builder, ... }:
     logos-module-builder.lib.mkLogosQmlModule {
       src = ./.;
       configFile = ./metadata.json;
       flakeInputs = inputs;
+      excludeSystems = [ "x86_64-windows" ];
     };
 }
