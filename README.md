@@ -1,9 +1,9 @@
 # rln_ui: RLN Membership
 
-> **📦 Install:** the signed [v0.4.6 release](https://github.com/xAlisher/rln-basecamp/releases/tag/v0.4.6)
-> (`rln_ui-0.4.6-linux-amd64.lgx`, `rln_ui-0.4.6-darwin-arm64.lgx`, ✓ Signed by xAlisher), or from the
+> **📦 Install:** the signed [v0.4.7 release](https://github.com/xAlisher/rln-basecamp/releases/tag/v0.4.7)
+> (`rln_ui-0.4.7-linux-amd64.lgx`, `rln_ui-0.4.7-darwin-arm64.lgx`, ✓ Signed by xAlisher), or from the
 > Basecamp apps catalog at https://apps.alisher.xyz. Needs Basecamp 0.4.x.
-> **v0.4.6:** Refresh keeps one width while checking. **v0.4.5:** when the free membership fails, the app says why in one sentence and lists the steps to
+> **v0.4.7:** the command is shown in full, and step 2 says to put in the account you pay from. **v0.4.6:** Refresh keeps one width while checking. **v0.4.5:** when the free membership fails, the app says why in one sentence and lists the steps to
 > fund the node yourself, including the payer's initial key and the wallet CLI command a new LEZ account
 > needs (the LEZ app can't send to one yet).
 
@@ -61,7 +61,7 @@ flowchart TD
 | **Not started** | No messaging node yet. | Nothing here: open an app that sends messages (Chat, Booth, Feedback). The page fills in by itself. |
 | **In progress: finding an allocator** | The node asks an allocator for a free membership; after a minute it says how long it has been trying. | Wait. Usually a few minutes, sometimes much longer. |
 | **In progress: registering** | Granted (or funded): the registration is on its way to the chain. | Wait for Active. |
-| **Needs funds, new account** | Why the free one didn't come, then steps: copy the command, run it with the LEZ wallet CLI, wait. | Run the command from an account that holds TestToken. The LEZ app can't send to a new account yet (logos-execution-zone#1197). |
+| **Needs funds, new account** | Why the free one didn't come, then steps: copy the whole command, put your paying account in it, run it with the LEZ wallet CLI, wait. | Run the command from any account that holds TestToken, in any wallet. The LEZ app can't send to a new account yet (logos-execution-zone#1197). |
 | **Needs funds, key not confirmed** | Same why, then the docs link instead of a command. | Follow the docs to read the initial key and send with the CLI. |
 | **Needs funds, already funded** | Same why, then "send from the LEZ app to this account". | Send the amount from the LEZ app. |
 | **Waiting** (Mix) | Mix is requested only after Messaging is active. | Nothing. |
@@ -89,7 +89,8 @@ to an initial key yet (logos-blockchain/logos-execution-zone#1197). So for a nev
 app shows:
 
 1. the command to copy: `wallet auth-transfer send --from Public/<your account> --to-initial-key <key> --amount <base units>`
-2. run it with the LEZ wallet CLI from an account that holds TestToken
+2. replace `<your account>` with the account you pay from (the app can't know it: any LEZ account
+   that holds TestToken works, in any wallet) and run it with the LEZ wallet CLI
 3. Basecamp registers by itself once the funds arrive
 
 The initial key comes from `rln_lez_module.wallet_status` (`payer_public_key`, the key type byte and

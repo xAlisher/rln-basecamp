@@ -446,17 +446,29 @@ Rectangle {
             number: "1"
             visible: details.byCli
             text: qsTr("Copy this command:")
-            LogosCopyableText {
-                objectName: "rlnCopyCommand"
+            // The whole command, as copied: nothing hidden behind an ellipsis.
+            RowLayout {
                 Layout.fillWidth: true
-                text: qsTr("wallet auth-transfer send … --amount %1").arg(details.baseUnits)
-                copyText: details.cliCommand
+                spacing: Theme.spacing.small
+                LogosText {
+                    objectName: "rlnCommandText"
+                    Layout.fillWidth: true
+                    text: details.cliCommand
+                    font.family: Theme.typography.mono
+                    font.pixelSize: Theme.typography.secondaryText
+                    wrapMode: Text.WrapAnywhere
+                }
+                LogosCopyButton {
+                    objectName: "rlnCopyCommand"
+                    Layout.alignment: Qt.AlignTop
+                    value: details.cliCommand
+                }
             }
         }
         Step {
             number: "2"
             visible: details.byCli
-            text: qsTr("Run it with the LEZ wallet CLI, with <your account> replaced by an account that holds TestToken. The LEZ app can't send to a new account yet.")
+            text: qsTr("Replace <your account> with the account you pay from. This app can't know it: any LEZ account that holds TestToken works, in any wallet. Then run the command with the LEZ wallet CLI; the LEZ app can't send to a new account yet.")
         }
         Step {
             number: "1"
