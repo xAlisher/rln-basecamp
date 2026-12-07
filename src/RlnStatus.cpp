@@ -1,5 +1,8 @@
 #include "RlnStatus.h"
 
+#include <QCryptographicHash>
+#include <QJsonDocument>
+
 #include <QJsonDocument>
 #include <QJsonValue>
 #include <QRegularExpression>
@@ -86,6 +89,10 @@ QVariantMap topUpRow(const QJsonObject& p)
                      .arg(tokensFromBaseUnits(price), tokensFromBaseUnits(feeReserve)));
     if (hasBalance)
         r.insert(QStringLiteral("balanceTokens"), tokensFromBaseUnits(balance));
+    // A payer that holds nothing may never have received anything: then only its initial key can
+    // fund it. Unknown counts as nothing.
+    r.insert(QStringLiteral("balanceIsZero"), !hasBalance || stripLeadingZeros(balance).isEmpty() ||
+                                                  stripLeadingZeros(balance) == QLatin1String("0"));
     const QString why = str(p, "fallback_reason");
     if (!why.isEmpty())
         r.insert(QStringLiteral("note"), QStringLiteral("Why not free: %1").arg(why));
@@ -312,7 +319,11 @@ QVariantMap sharedTopUp(const QVariantMap& messaging, const QVariantMap& mix)
         return {};
     QVariantMap s{{payerKey, messaging.value(payerKey)},
                   {QStringLiteral("payerAddress"), messaging.value(QStringLiteral("payerAddress"))},
-                  {QStringLiteral("totalTokens"), tokensFromBaseUnits(total)}};
+                  {QStringLiteral("totalTokens"), tokensFromBaseUnits(total)},
+                  {QStringLiteral("totalBaseUnits"), total},
+                  {QStringLiteral("balanceIsZero"), messaging.value(QStringLiteral("balanceIsZero"))}};
+    if (messaging.contains(QStringLiteral("initialKey")))
+        s.insert(QStringLiteral("initialKey"), messaging.value(QStringLiteral("initialKey")));
     if (messaging.contains(QStringLiteral("balanceTokens")))
         s.insert(QStringLiteral("balanceTokens"), messaging.value(QStringLiteral("balanceTokens")));
     return s;
@@ -377,6 +388,53 @@ QString base58FromHex64(const QString& hex)
     for (size_t i = b58.size() - static_cast<size_t>(length); i < b58.size(); ++i)
         out.append(QLatin1Char(kAlphabet[b58[i]]));
     return out;
+}
+
+namespace {
+
+QByteArray bytesFromHex(const QString& hex)
+{
+    for (const QChar c : hex)
+        if (!c.isDigit() && !(c.toLower() >= QLatin1Char('a') && c.toLower() <= QLatin1Char('f')))
+            return {};
+    return hex.size() % 2 ? QByteArray() : QByteArray::fromHex(hex.toLatin1());
+}
+
+QByteArray sha256(const QByteArray& a, const QByteArray& b)
+{
+    QCryptographicHash h(QCryptographicHash::Sha256);
+    h.addData(a);
+    h.addData(b);
+    return h.result();
+}
+
+}  // namespace
+
+QString accountIdForInitialKey(const QString& initialKey)
+{
+    const QByteArray key = bytesFromHex(initialKey);
+    if (key.size() != 33 || key.at(0) != 0)  // type 0 = Schnorr, the only initial-key type
+        return {};
+    // LEZ v0.4.1 lee/state_machine/core/src/account.rs AccountId::for_initial_key.
+    static const QByteArray kPublicPrefix("/LEE/v0.3/AccountId/Public/\0\0\0\0\0", 32);
+    static const QByteArray kSchnorrPrefix("/LEE/v0.3/AccountId/Public/Schn/", 32);
+    const QByteArray keyHash = sha256(kSchnorrPrefix, key.mid(1));
+    return QString::fromLatin1(sha256(kPublicPrefix, keyHash).toHex());
+}
+
+QString initialKeyFor(const QString& payerHex, const QString& walletStatusJson)
+{
+    const QJsonObject st = QJsonDocument::fromJson(walletStatusJson.toUtf8()).object();
+    const QString payer = payerHex.toLower();
+    if (!isHex64(payer) || st.value(QStringLiteral("payer")).toString().toLower() != payer)
+        return {};
+    const QByteArray pk = bytesFromHex(st.value(QStringLiteral("payer_public_key")).toString());
+    if (pk.size() != 32)
+        return {};
+    // LEZ v0.4.1 lee/state_machine/src/signature/schnorr.rs Schnorr::commit.
+    static const QByteArray kKeyDomain("/LEE/v0.3/KeyCommitment/Schnorr/", 32);
+    const QString key = QStringLiteral("00") + QString::fromLatin1(sha256(kKeyDomain, pk).toHex());
+    return accountIdForInitialKey(key) == payer ? key : QString();
 }
 
 }  // namespace rln_status

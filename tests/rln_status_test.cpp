@@ -341,6 +341,42 @@ int main()
         CHECK(field(e, "detail").contains("ambiguous_selection"));
     }
 
+    // --- the payer's initial key (LEZ v0.4.1) ---
+    {
+        // The chain's own vector (lee/state_machine/core/src/account.rs an_initial_key_gives_its_account_id):
+        // commitment [7; 32] -> N2k68narJVM21VGmt8V6nM5o9E38ASXxAwvLZzt7XjE.
+        const QString seven = QStringLiteral("00") + QStringLiteral("07").repeated(32);
+        CHECK_EQ(accountIdForInitialKey(seven), "05632aee65b44d0049d2bdef740a5528d4174a379147586752b5a3943a7bf809");
+        CHECK_EQ(base58FromHex64(accountIdForInitialKey(seven)), "N2k68narJVM21VGmt8V6nM5o9E38ASXxAwvLZzt7XjE");
+        CHECK_EQ(accountIdForInitialKey("01" + seven.mid(2)), "");   // not Schnorr
+        CHECK_EQ(accountIdForInitialKey(seven.left(64)), "");        // 32 bytes, no type
+        // public key 01..20 -> its key and account id (computed with the same formula in Python)
+        const QString pk = "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20";
+        const QString payer = "9bea94db9f9a459964c6a4cdec814a0cb50ffcbe04fe4903245b53442d57c5d0";
+        const QString key = "00f1370d28f9ccb062715c26427f54c9bffc1db209d8ef5e382fe2ae4382675e6d";
+        const auto status = [](const QString& p, const QString& k) {
+            return QStringLiteral(R"({"state":"ready","ready":true,"payer":"%1","payer_public_key":"%2"})").arg(p, k);
+        };
+        CHECK_EQ(initialKeyFor(payer, status(payer, pk)), key);
+        CHECK_EQ(initialKeyFor(payer.toUpper(), status(payer, pk.toUpper())), key);
+        // refusals: never a key that would fund another account
+        const QString other = QString(64, QLatin1Char('a'));
+        CHECK_EQ(initialKeyFor(other, status(other, pk)), "");      // key doesn't give this payer
+        CHECK_EQ(initialKeyFor(payer, status(other, pk)), "");      // status names another payer
+        CHECK_EQ(initialKeyFor(payer, status(payer, "")), "");      // wallet holds no key for it
+        CHECK_EQ(initialKeyFor(payer, status(payer, pk.left(62))), "");
+        CHECK_EQ(initialKeyFor(payer, status(payer, pk.left(62) + "zz")), "");
+        CHECK_EQ(initialKeyFor(payer, ""), "");
+        CHECK_EQ(initialKeyFor(payer, "not json"), "");
+        // the shared top-up carries the key and the exact total for --amount
+        QVariantMap row{{"kind", QString::fromLatin1(kTopUp)}, {"payer", payer}, {"payerAddress", base58FromHex64(payer)},
+                        {"required", "187800000"}, {"balanceIsZero", true}, {"initialKey", key}};
+        const QVariantMap sh = sharedTopUp(row, row);
+        CHECK_EQ(sh.value("initialKey").toString(), key);
+        CHECK_EQ(sh.value("totalBaseUnits").toString(), "375600000");
+        CHECK(sh.value("balanceIsZero").toBool());
+    }
+
     if (failures) {
         std::fprintf(stderr, "%d check(s) failed\n", failures);
         return 1;

@@ -157,6 +157,9 @@ Rectangle {
                         payerAddress: root.shared.payerAddress ?? ""
                         balanceTokens: root.shared.balanceTokens ?? ""
                         hasBalance: root.shared.balanceTokens !== undefined
+                        baseUnits: root.shared.totalBaseUnits ?? ""
+                        initialKey: root.shared.initialKey ?? ""
+                        neverFunded: root.shared.balanceIsZero ?? true
                     }
                 }
             }
@@ -263,6 +266,9 @@ Rectangle {
                 payerAddress: statusRow.row.payerAddress ?? ""
                 balanceTokens: statusRow.row.balanceTokens ?? ""
                 hasBalance: statusRow.row.balanceTokens !== undefined
+                baseUnits: statusRow.row.required ?? ""
+                initialKey: statusRow.row.initialKey ?? ""
+                neverFunded: statusRow.row.balanceIsZero ?? true
             }
             LogosText {
                 Layout.fillWidth: true
@@ -393,6 +399,15 @@ Rectangle {
         property string payerAddress
         property string balanceTokens
         property bool hasBalance: false
+        // Amount in base units, for the wallet CLI's --amount.
+        property string baseUnits
+        // "00" + key commitment, verified by the backend against the payer; empty when it couldn't be.
+        property string initialKey
+        // Holds nothing: may never have received anything, so only its initial key can fund it.
+        property bool neverFunded: true
+        readonly property string docsUrl: "https://docs.logos.co/lez/rln/register-rln-membership-from-basecamp"
+        readonly property string cliCommand: "wallet auth-transfer send --from Public/<your account> --to-initial-key "
+                                             + details.initialKey + " --amount " + details.baseUnits
 
         function middle(s) {
             return s.length > 16 ? s.slice(0, 6) + "…" + s.slice(-6) : s;
@@ -453,10 +468,83 @@ Rectangle {
         }
         LogosText {
             Layout.fillWidth: true
+            visible: !details.neverFunded
             text: qsTr("Send it from the LEZ wallet app. Basecamp registers by itself once the balance arrives; there is nothing to click here.")
             color: Theme.palette.textSecondary
             font.pixelSize: Theme.typography.secondaryText
             wrapMode: Text.WordWrap
+        }
+        // A never-funded LEZ account takes its first transfer only by its initial key, and the LEZ
+        // app can't send to one yet (logos-execution-zone#1197): only the wallet CLI can.
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: details.neverFunded
+            spacing: Theme.spacing.small
+
+            LogosText {
+                Layout.fillWidth: true
+                text: details.initialKey.length > 0
+                      ? qsTr("This account hasn't received anything yet, so the first transfer must name its initial key, not the address. The LEZ wallet app can't send to an initial key yet; use the LEZ wallet CLI from an account that holds TestToken:")
+                      : qsTr("This account hasn't received anything yet, so the first transfer must name its initial key, which this app couldn't confirm. The docs below show how to read it and send with the LEZ wallet CLI.")
+                color: Theme.palette.textSecondary
+                font.pixelSize: Theme.typography.secondaryText
+                wrapMode: Text.WordWrap
+            }
+            GridLayout {
+                Layout.fillWidth: true
+                visible: details.initialKey.length > 0
+                columns: details.width < 400 ? 1 : 2
+                columnSpacing: Theme.spacing.medium
+                rowSpacing: Theme.spacing.tiny
+
+                LogosText {
+                    text: qsTr("Initial key")
+                    color: Theme.palette.textSecondary
+                }
+                LogosCopyableText {
+                    objectName: "rlnCopyInitialKey"
+                    Layout.fillWidth: true
+                    text: details.middle(details.initialKey)
+                    copyText: details.initialKey
+                }
+                LogosText {
+                    text: qsTr("Command")
+                    color: Theme.palette.textSecondary
+                }
+                LogosCopyableText {
+                    objectName: "rlnCopyCommand"
+                    Layout.fillWidth: true
+                    text: qsTr("wallet auth-transfer send … --amount %1").arg(details.baseUnits)
+                    copyText: details.cliCommand
+                }
+            }
+            LogosText {
+                Layout.fillWidth: true
+                visible: details.initialKey.length > 0
+                text: qsTr("Replace <your account> with your account id. The amount is in base units (%1 TestToken). After this first transfer the address works from any wallet, and Basecamp registers by itself once the balance arrives.").arg(details.amountTokens)
+                color: Theme.palette.textTertiary
+                font.pixelSize: Theme.typography.secondaryText
+                wrapMode: Text.WordWrap
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                // Tapping the link copies it too; it never opens a browser.
+                LogosLink {
+                    objectName: "rlnTopUpDocsLink"
+                    Layout.fillWidth: true
+                    text: details.docsUrl
+                    font.pixelSize: Theme.typography.secondaryText
+                    elide: Text.ElideMiddle
+                    onActivated: topUpDocsCopy.copy()
+                }
+                LogosCopyButton {
+                    id: topUpDocsCopy
+                    objectName: "rlnTopUpDocsCopy"
+                    Layout.alignment: Qt.AlignVCenter
+                    value: details.docsUrl
+                }
+            }
         }
     }
 }

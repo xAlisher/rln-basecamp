@@ -33,6 +33,7 @@ protected:
 private:
     void readMemberships(const QJsonObject& rlnState);
     void publish(const QVariantMap& messaging, const QVariantMap& mix);
+    void show(const QVariantMap& messaging, const QVariantMap& mix);
     qint64 tryingFor(const QString& registryId, const QVariantMap& row);
 
     QTimer* m_timer = nullptr;

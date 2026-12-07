@@ -1,7 +1,7 @@
 #include "RlnUiBackend.h"
 
 #include "RlnStatus.h"
-#include "logos_sdk.h"  // generated: modules().delivery_module / modules().rln_module
+#include "logos_sdk.h"  // generated: modules().delivery_module / rln_module / rln_lez_module
 
 #include <QDateTime>
 #include <QJsonDocument>
@@ -150,6 +150,32 @@ qint64 RlnUiBackend::tryingFor(const QString& registryId, const QVariantMap& row
 }
 
 void RlnUiBackend::publish(const QVariantMap& messaging, const QVariantMap& mix)
+{
+    // A row that asks for funds also gets the payer's initial key, the only thing a first transfer
+    // into a never-funded account can name. rln_lez_module.wallet_status answers from local state.
+    const QString topUp = QString::fromLatin1(rln_status::kTopUp);
+    const QString kind = QStringLiteral("kind");
+    if (messaging.value(kind).toString() != topUp && mix.value(kind).toString() != topUp) {
+        show(messaging, mix);
+        return;
+    }
+    modules().rln_lez_module.wallet_statusAsyncResult(
+        [this, messaging, mix](logos::AsyncResult<QString> r) {
+            QVariantMap m = messaging, x = mix;
+            for (QVariantMap* row : {&m, &x}) {
+                if (!r.ok() || row->value(QStringLiteral("kind")).toString() != QLatin1String(rln_status::kTopUp))
+                    continue;
+                const QString key =
+                    rln_status::initialKeyFor(row->value(QStringLiteral("payer")).toString(), r.value);
+                if (!key.isEmpty())
+                    row->insert(QStringLiteral("initialKey"), key);
+            }
+            show(m, x);
+        },
+        kDeliveryTimeout);
+}
+
+void RlnUiBackend::show(const QVariantMap& messaging, const QVariantMap& mix)
 {
     setMessaging(messaging);
     setMix(mix);
