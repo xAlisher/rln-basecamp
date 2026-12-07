@@ -1,9 +1,9 @@
 # rln_ui: RLN Membership
 
-> **📦 Install:** the signed [v0.4.5 release](https://github.com/xAlisher/rln-basecamp/releases/tag/v0.4.5)
-> (`rln_ui-0.4.5-linux-amd64.lgx`, `rln_ui-0.4.5-darwin-arm64.lgx`, ✓ Signed by xAlisher), or from the
+> **📦 Install:** the signed [v0.4.6 release](https://github.com/xAlisher/rln-basecamp/releases/tag/v0.4.6)
+> (`rln_ui-0.4.6-linux-amd64.lgx`, `rln_ui-0.4.6-darwin-arm64.lgx`, ✓ Signed by xAlisher), or from the
 > Basecamp apps catalog at https://apps.alisher.xyz. Needs Basecamp 0.4.x.
-> **v0.4.5:** when the free membership fails, the app says why in one sentence and lists the steps to
+> **v0.4.6:** Refresh keeps one width while checking. **v0.4.5:** when the free membership fails, the app says why in one sentence and lists the steps to
 > fund the node yourself, including the payer's initial key and the wallet CLI command a new LEZ account
 > needs (the LEZ app can't send to one yet).
 
@@ -31,6 +31,55 @@ When the node had to fall back to a paid registration, the row says why in plain
 membership didn't reach this node, the allocator timed out, no allocator yet, or none granted one)
 and what it waits for. The account, hex, initial key, cost and the allocator's raw answer are folded
 under "Details".
+
+## How it flows
+
+The app only reads. Each row follows the node through these branches, and every screenshot below
+is the real view showing exactly the rows the app builds from those answers (`tests/readme_states.cpp`).
+
+```mermaid
+flowchart TD
+    A([Open RLN Membership]) --> B{Messaging node running?}
+    B -- No --> S1[Not started<br/>opens with Chat, Booth or Feedback]
+    S1 -. another app starts the node .-> B
+    B -- Yes --> C{Free membership from an allocator?}
+    C -- Looking --> S2[In progress<br/>finding an allocator, retries every minute]
+    S2 --> C
+    C -- Granted --> S3[In progress<br/>registering, then confirming] --> S7
+    C -- No --> D{Payer account ever funded?}
+    D -- "No, key checked" --> S4[Needs funds<br/>copy the CLI command with the initial key]
+    D -- "No, key not confirmed" --> S5[Needs funds<br/>docs: read the key, send with the CLI]
+    D -- Yes --> S6[Needs funds<br/>send from the LEZ app to the address]
+    S4 & S5 & S6 -- funds arrive --> S3
+    S7[Messaging Active] --> E{Mix}
+    E -- before Messaging is active --> W[Mix Waiting]
+    E -- after --> M[Mix: same branches as Messaging] --> F[Both Active]
+```
+
+| State | What the person sees | What to do |
+|---|---|---|
+| **Not started** | No messaging node yet. | Nothing here: open an app that sends messages (Chat, Booth, Feedback). The page fills in by itself. |
+| **In progress: finding an allocator** | The node asks an allocator for a free membership; after a minute it says how long it has been trying. | Wait. Usually a few minutes, sometimes much longer. |
+| **In progress: registering** | Granted (or funded): the registration is on its way to the chain. | Wait for Active. |
+| **Needs funds, new account** | Why the free one didn't come, then steps: copy the command, run it with the LEZ wallet CLI, wait. | Run the command from an account that holds TestToken. The LEZ app can't send to a new account yet (logos-execution-zone#1197). |
+| **Needs funds, key not confirmed** | Same why, then the docs link instead of a command. | Follow the docs to read the initial key and send with the CLI. |
+| **Needs funds, already funded** | Same why, then "send from the LEZ app to this account". | Send the amount from the LEZ app. |
+| **Waiting** (Mix) | Mix is requested only after Messaging is active. | Nothing. |
+| **Active** | The leaf and how many messages it may send per epoch. | Nothing: this Basecamp can send. |
+
+### Screens
+
+| | |
+|---|---|
+| ![Not started](docs/screens/01-no-node.png) **Not started**: no messaging node yet | ![Finding an allocator](docs/screens/02-finding-allocator.png) **In progress**: looking for an allocator |
+| ![Registering](docs/screens/03-registering.png) **In progress**: registering on the chain | ![Needs funds, CLI](docs/screens/04-needs-funds-cli.png) **Needs funds**: new account, CLI command with its initial key |
+| ![Needs funds, details](docs/screens/04b-needs-funds-cli-details.png) **Details** folded out: amount, cost, account, initial key, the allocator's answer | ![Needs funds, docs](docs/screens/05-needs-funds-docs.png) **Needs funds**: initial key not confirmed, so the docs |
+| ![Needs funds, LEZ app](docs/screens/06-needs-funds-lez-app.png) **Needs funds**: account already funded, so the LEZ app | ![Messaging active, Mix getting one](docs/screens/07-active-mix-getting.png) **Active**, Mix now getting its own |
+| ![Both active](docs/screens/08-both-active.png) **Both active**: this Basecamp can send | ![What is RLN](docs/screens/09-what-is-rln.png) **(i)**: what RLN is, with the docs link |
+
+Other apps don't repeat any of this. Booth and Feedback check only whether the Messaging membership is
+active, and if it isn't, offer **Open RLN Membership** (`basecamp.apps.launch` with `{ "app": "rln_ui" }`):
+Basecamp opens this app, or offers to install it from the catalog.
 
 ## Funding the node yourself
 
