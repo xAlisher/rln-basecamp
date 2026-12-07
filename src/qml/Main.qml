@@ -169,12 +169,13 @@ Rectangle {
                     TopUpDetails {
                         Layout.fillWidth: true
                         amountTokens: root.shared.totalTokens ?? ""
-                        amountLabel: qsTr("Send in total")
+                        amountLabel: qsTr("Needs to hold in total")
                         payer: root.shared.payer ?? ""
                         payerAddress: root.shared.payerAddress ?? ""
                         balanceTokens: root.shared.balanceTokens ?? ""
                         hasBalance: root.shared.balanceTokens !== undefined
-                        baseUnits: root.shared.totalBaseUnits ?? ""
+                        baseUnits: root.shared.send ?? ""
+                        sendTokens: root.shared.sendTokens ?? ""
                         initialKey: root.shared.initialKey ?? ""
                         neverFunded: root.shared.balanceIsZero ?? true
                     }
@@ -281,12 +282,13 @@ Rectangle {
                 Layout.fillWidth: true
                 visible: statusRow.topUp && !statusRow.sharedTopUp
                 amountTokens: statusRow.row.requiredTokens ?? ""
-                amountLabel: qsTr("Amount")
+                amountLabel: qsTr("Needs to hold")
                 payer: statusRow.row.payer ?? ""
                 payerAddress: statusRow.row.payerAddress ?? ""
                 balanceTokens: statusRow.row.balanceTokens ?? ""
                 hasBalance: statusRow.row.balanceTokens !== undefined
-                baseUnits: statusRow.row.required ?? ""
+                baseUnits: statusRow.row.send ?? ""
+                sendTokens: statusRow.row.sendTokens ?? ""
                 initialKey: statusRow.row.initialKey ?? ""
                 neverFunded: statusRow.row.balanceIsZero ?? true
                 breakdown: statusRow.row.breakdown ?? ""
@@ -421,8 +423,10 @@ Rectangle {
         property string payerAddress
         property string balanceTokens
         property bool hasBalance: false
-        // Amount in base units, for the wallet CLI's --amount.
+        // What to send (what's missing), in base units for the wallet CLI's --amount and in TestToken.
         property string baseUnits
+        property string sendTokens
+        readonly property bool covered: details.baseUnits === "0"
         // "00" + key commitment, verified by the backend against the payer; empty when it couldn't be.
         property string initialKey
         // Holds nothing: may never have received anything, so only its initial key can fund it.
@@ -432,8 +436,8 @@ Rectangle {
         property bool open: false
         readonly property string cliCommand: "wallet auth-transfer send --from Public/<your account> --to-initial-key "
                                              + details.initialKey + " --amount " + details.baseUnits
-        readonly property bool byCli: details.neverFunded && details.initialKey.length > 0
-        readonly property bool byDocs: details.neverFunded && details.initialKey.length === 0
+        readonly property bool byCli: !details.covered && details.neverFunded && details.initialKey.length > 0
+        readonly property bool byDocs: !details.covered && details.neverFunded && details.initialKey.length === 0
 
         function middle(s) {
             return s.length > 16 ? s.slice(0, 6) + "…" + s.slice(-6) : s;
@@ -478,8 +482,8 @@ Rectangle {
         }
         Step {
             number: "1"
-            visible: !details.neverFunded
-            text: qsTr("Send %1 TestToken from the LEZ app to this account:").arg(details.amountTokens)
+            visible: !details.covered && !details.neverFunded
+            text: qsTr("Send %1 TestToken from the LEZ app to this account:").arg(details.sendTokens)
             LogosCopyableText {
                 objectName: "rlnCopyAddress"
                 Layout.fillWidth: true
@@ -489,8 +493,10 @@ Rectangle {
         }
         // last · what happens next
         Step {
-            number: details.byCli ? "3" : "2"
-            text: details.hasBalance
+            number: details.covered ? "1" : details.byCli ? "3" : "2"
+            text: details.covered
+                  ? qsTr("The account holds enough. Basecamp registers by itself shortly.")
+                  : details.hasBalance
                   ? qsTr("Basecamp registers by itself once the funds arrive. Balance now: %1 TestToken.").arg(details.balanceTokens)
                   : qsTr("Basecamp registers by itself once the funds arrive.")
         }

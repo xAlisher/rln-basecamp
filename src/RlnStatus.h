@@ -104,6 +104,9 @@ QVariantMap mixWhileMessagingPending(const QVariantMap& messaging, const QVarian
 // string arithmetic, trailing zeros trimmed. Empty for anything but plain digits.
 QString tokensFromBaseUnits(const QString& baseUnits);
 
+// a - b for decimal digit strings, exact at any width; "0" when b >= a. Empty when either isn't plain digits.
+QString subtractDecimal(const QString& a, const QString& b);
+
 // Sum of two decimal digit strings, exact at any width. Empty when either isn't plain digits.
 QString addDecimal(const QString& a, const QString& b);
 

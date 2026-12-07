@@ -1,9 +1,9 @@
 # rln_ui: RLN Membership
 
-> **📦 Install:** the signed [v0.4.7 release](https://github.com/xAlisher/rln-basecamp/releases/tag/v0.4.7)
-> (`rln_ui-0.4.7-linux-amd64.lgx`, `rln_ui-0.4.7-darwin-arm64.lgx`, ✓ Signed by xAlisher), or from the
+> **📦 Install:** the signed [v0.4.8 release](https://github.com/xAlisher/rln-basecamp/releases/tag/v0.4.8)
+> (`rln_ui-0.4.8-linux-amd64.lgx`, `rln_ui-0.4.8-darwin-arm64.lgx`, ✓ Signed by xAlisher), or from the
 > Basecamp apps catalog at https://apps.alisher.xyz. Needs Basecamp 0.4.x.
-> **v0.4.7:** the command is shown in full, and step 2 says to put in the account you pay from. **v0.4.6:** Refresh keeps one width while checking. **v0.4.5:** when the free membership fails, the app says why in one sentence and lists the steps to
+> **v0.4.8:** with part of the amount already in the account, the steps ask only for what's missing. **v0.4.7:** the command is shown in full, and step 2 says to put in the account you pay from. **v0.4.6:** Refresh keeps one width while checking. **v0.4.5:** when the free membership fails, the app says why in one sentence and lists the steps to
 > fund the node yourself, including the payer's initial key and the wallet CLI command a new LEZ account
 > needs (the LEZ app can't send to one yet).
 
@@ -63,7 +63,7 @@ flowchart TD
 | **In progress: registering** | Granted (or funded): the registration is on its way to the chain. | Wait for Active. |
 | **Needs funds, new account** | Why the free one didn't come, then steps: copy the whole command, put your paying account in it, run it with the LEZ wallet CLI, wait. | Run the command from any account that holds TestToken, in any wallet. The LEZ app can't send to a new account yet (logos-execution-zone#1197). |
 | **Needs funds, key not confirmed** | Same why, then the docs link instead of a command. | Follow the docs to read the initial key and send with the CLI. |
-| **Needs funds, already funded** | Same why, then "send from the LEZ app to this account". | Send the amount from the LEZ app. |
+| **Needs funds, already funded** | Same why, what it holds and how much more, then "send from the LEZ app to this account". | Send what's missing from the LEZ app. |
 | **Waiting** (Mix) | Mix is requested only after Messaging is active. | Nothing. |
 | **Active** | The leaf and how many messages it may send per epoch. | Nothing: this Basecamp can send. |
 
