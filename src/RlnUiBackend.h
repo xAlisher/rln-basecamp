@@ -27,6 +27,11 @@ public:
 
     void refresh() override;
 
+    // intents_module's delivery of rln.membership.get (the generated glue lets no one else call
+    // it): shown on the status screen, answered `ok` once shown.
+    QString deliver(const QString& dispatch, const QString& intent,
+                    const QString& paramsJson, const QString& requester);
+
 protected:
     void onContextReady() override;
 

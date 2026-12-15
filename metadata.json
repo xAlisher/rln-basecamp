@@ -1,7 +1,7 @@
 {
   "name": "rln_ui",
   "display_name": "RLN Membership",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "type": "ui_qml",
   "category": "messaging",
   "description": "Shows whether this Basecamp's messaging node has its RLN memberships on Logos Messaging, and when it couldn't get one for free, which account to top up and by how much.",
@@ -15,7 +15,18 @@
     { "name": "rln_module", "version": ">=0.20.0" },
     { "name": "rln_lez_module", "version": ">=6.3.0" }
   ],
-  "provides": [],
+  "interface_dependencies": [
+    { "name": "intents", "file": "contracts/intents.lidl", "input": "logos-intents-module" }
+  ],
+  "provides": [
+    {
+      "intent": "rln.membership.get",
+      "params": [
+        { "name": "network", "type": "string", "required": false, "description": "Which messaging network needs a membership" },
+        { "name": "reason", "type": "string", "required": false, "description": "Why it was asked: the RLN module's reason (allocator_timeout, no_membership, ...)" }
+      ]
+    }
+  ],
   "uses": [],
   "nix": {
     "packages": { "build": [], "runtime": [] },
