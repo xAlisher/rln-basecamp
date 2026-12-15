@@ -1,9 +1,9 @@
-// rln_ui: is this Basecamp's messaging node allowed to send (an RLN membership per registry), and
-// if it couldn't get one for free, which account to top up and by how much.
+// delivery_node_ui: this Basecamp's Logos Messaging (delivery) node — connection, node info, peers and
+// traffic — and its RLN memberships, with what to top up when the node couldn't get one for free.
 //
-// The view holds no logic about RLN: the backend (rln_ui_backend, src/RlnUiBackend.*) reads the
-// modules and publishes one row per registry; this file renders rows and asks for a refresh (G4).
-// Read-only: nothing here sends or signs.
+// The view holds no logic: the backend (delivery_node_ui_backend, src/DeliveryNodeBackend.*) reads the
+// modules and publishes what they said; this file renders it and asks for a refresh (G4).
+// Read-only: nothing here starts the node, sends or signs.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -13,22 +13,31 @@ import Logos.Theme
 
 Rectangle {
     id: root
-    objectName: "rlnRoot"
+    objectName: "dnRoot"
     color: Theme.palette.background
 
-    readonly property var backend: logos.module("rln_ui")
+    readonly property var backend: logos.module("delivery_node_ui")
     // `ready` is driven by viewModuleReadyChanged: isViewModuleReady() is a method, so a binding on
     // it would never refresh.
     property bool ready: false
 
     // Data in. Plain properties bound to the backend, so a test can also set them directly.
+    property var node: root.ready ? root.backend.node : ({})
+    property var nodeInfo: root.ready ? root.backend.nodeInfo : []
+    property var traffic: root.ready ? root.backend.traffic : []
     property var messagingRow: root.ready ? root.backend.messaging : ({})
     property var mixRow: root.ready ? root.backend.mix : ({})
     property var shared: root.ready ? root.backend.sharedTopUp : ({})
     readonly property real checkedAtMs: root.ready ? root.backend.checkedAtMs : 0
     readonly property bool checking: root.ready && root.backend.checking
     // U5: nothing is shown until the first read finished.
-    readonly property bool loaded: root.checkedAtMs > 0 || root.messagingRow.kind !== undefined
+    readonly property bool loaded: root.checkedAtMs > 0 || root.node.state !== undefined
+
+    readonly property string windowClass: Theme.windowClass(root.width)
+    readonly property bool phone: root.windowClass === "phone"
+    readonly property bool wide: root.windowClass === "desktop"
+    readonly property string nodeState: root.node.state ?? ""
+    readonly property var conn: root.node.connection ?? ({})
 
     function refresh() {
         if (root.ready)
@@ -38,14 +47,14 @@ Rectangle {
     Connections {
         target: logos
         function onViewModuleReadyChanged(moduleName, isReady) {
-            if (moduleName === "rln_ui")
+            if (moduleName === "delivery_node_ui")
                 root.ready = isReady && root.backend !== null;
         }
     }
-    Component.onCompleted: root.ready = root.backend !== null && logos.isViewModuleReady("rln_ui")
+    Component.onCompleted: root.ready = root.backend !== null && logos.isViewModuleReady("delivery_node_ui")
 
     LogosStateView {
-        objectName: "rlnLoading"
+        objectName: "dnLoading"
         anchors.fill: parent
         visible: !root.loaded
         kind: LogosStateView.Loading
@@ -55,13 +64,15 @@ Rectangle {
 
     LogosScrollView {
         id: scroll
+        objectName: "dnScroll"
         anchors.fill: parent
         visible: root.loaded
         contentWidth: availableWidth
 
         ColumnLayout {
+            id: page
             readonly property real margin: Theme.pageMargin(root.width)
-            width: Math.min(scroll.availableWidth - 2 * margin, Theme.layouts.form.maximumWidth)
+            width: Math.min(scroll.availableWidth - 2 * margin, 1200)
             x: (scroll.availableWidth - width) / 2
             spacing: Theme.spacing.large
 
@@ -69,50 +80,35 @@ Rectangle {
                 Layout.preferredHeight: Theme.spacing.small
             }
 
-            // Refresh sits beside the heading, or under it on a phone-wide page so the heading
-            // and its (i) keep one line.
+            // Refresh sits beside the heading, or under it on a phone-wide page.
             GridLayout {
                 Layout.fillWidth: true
-                columns: Theme.windowClass(root.width) === "phone" ? 1 : 2
+                columns: root.phone ? 1 : 2
                 columnSpacing: Theme.spacing.medium
                 rowSpacing: Theme.spacing.medium
 
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacing.tiny
-                    RowLayout {
+                    LogosText {
                         Layout.fillWidth: true
-                        spacing: Theme.spacing.small
-                        // Wraps rather than pushing Refresh off a phone-wide page.
-                        LogosText {
-                            Layout.fillWidth: true
-                            Layout.maximumWidth: implicitWidth
-                            text: qsTr("RLN membership")
-                            font.pixelSize: Theme.typography.panelTitleText
-                            font.weight: Theme.typography.weightBold
-                            wrapMode: Text.WordWrap
-                        }
-                        RlnInfo {
-                            objectName: "rlnInfo"
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-                        Item {
-                            Layout.fillWidth: true
-                        }
+                        text: qsTr("Delivery node")
+                        font.pixelSize: Theme.typography.panelTitleText
+                        font.weight: Theme.typography.weightBold
+                        wrapMode: Text.WordWrap
                     }
                     LogosText {
                         Layout.fillWidth: true
-                        text: qsTr("A membership lets this Basecamp send on Logos Messaging. The node gets one for each registry by itself.")
+                        text: qsTr("This Basecamp's Logos Messaging node and its RLN memberships, as the node reports them. Read-only.")
                         color: Theme.palette.textSecondary
                         wrapMode: Text.WordWrap
                     }
                 }
                 LogosButton {
                     id: refreshButton
-                    objectName: "rlnRefresh"
+                    objectName: "dnRefresh"
                     Layout.alignment: Qt.AlignTop | Qt.AlignLeft
-                    // As wide as its wider label, so the text beside it doesn't re-wrap every check. Measured
-                    // with two hidden copies of the same button, so the design system's own sizing decides.
+                    // As wide as its wider label, so the text beside it doesn't re-wrap every check.
                     Layout.preferredWidth: Math.max(refreshIdle.implicitWidth, refreshBusy.implicitWidth)
                     compact: true
                     enabled: root.ready && !root.checking
@@ -135,7 +131,7 @@ Rectangle {
             }
 
             LogosText {
-                objectName: "rlnCheckedAt"
+                objectName: "dnCheckedAt"
                 Layout.fillWidth: true
                 visible: root.checkedAtMs > 0
                 text: qsTr("Checked at %1. Checks again every 10 seconds.").arg(Qt.formatTime(new Date(root.checkedAtMs), "hh:mm:ss"))
@@ -144,64 +140,339 @@ Rectangle {
                 wrapMode: Text.WordWrap
             }
 
-            // Both rows wait for the same account: say the total once, with the address.
-            Rectangle {
-                objectName: "rlnSharedTopUp"
+            // Desktop: node on the left, RLN on the right. Narrower: one column, node first.
+            GridLayout {
                 Layout.fillWidth: true
-                visible: root.shared.totalTokens !== undefined
-                color: Theme.palette.backgroundSecondary
-                border.color: Theme.palette.errorBorder
-                border.width: Theme.size.borderWidth
-                radius: Theme.spacing.radiusLarge
-                implicitHeight: sharedCol.implicitHeight + 2 * Theme.spacing.large
+                columns: root.wide ? 2 : 1
+                columnSpacing: Theme.spacing.large
+                rowSpacing: Theme.spacing.large
 
                 ColumnLayout {
-                    id: sharedCol
-                    anchors.fill: parent
-                    anchors.margins: Theme.spacing.large
-                    spacing: Theme.spacing.small
+                    id: nodeColumn
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.alignment: Qt.AlignTop
+                    spacing: Theme.spacing.large
+
+                    NodeCard {
+                        objectName: "dnNodeCard"
+                        Layout.fillWidth: true
+                    }
+
+                    // Peers and traffic: only the numbers the node's metrics carry.
+                    SectionTitle {
+                        visible: root.traffic.length > 0
+                        text: qsTr("Peers and traffic")
+                    }
+                    GridLayout {
+                        id: trafficGrid
+                        objectName: "dnTraffic"
+                        Layout.fillWidth: true
+                        visible: root.traffic.length > 0
+                        // Stat cards 4 / 2 / 1 across (never 3 + 1), from the width this column gets and a
+                        // minimum card width of 120 (two across still fit a phone-wide column).
+                        columns: nodeColumn.width >= 4 * 150 ? 4 : nodeColumn.width >= 2 * 120 ? 2 : 1
+                        columnSpacing: Theme.spacing.medium
+                        rowSpacing: Theme.spacing.medium
+                        Repeater {
+                            model: root.traffic
+                            delegate: LogosStatCard {
+                                id: statCard
+                                required property var modelData
+                                objectName: "dnStat." + statCard.modelData.id
+                                required property int index
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                // The last card of a short row takes the rest of it, so no row ends in a gap.
+                                Layout.columnSpan: statCard.index === root.traffic.length - 1
+                                                   ? trafficGrid.columns - (root.traffic.length - 1) % trafficGrid.columns : 1
+                                label: statCard.modelData.label
+                                value: statCard.modelData.value
+                                caption: statCard.modelData.caption ?? ""
+                            }
+                        }
+                    }
                     LogosText {
                         Layout.fillWidth: true
-                        text: qsTr("Both need funds from the same account")
-                        font.weight: Theme.typography.weightBold
+                        visible: root.traffic.length > 0
+                        text: qsTr("Totals since the node started.")
+                        color: Theme.palette.textTertiary
+                        font.pixelSize: Theme.typography.secondaryText
                         wrapMode: Text.WordWrap
                     }
-                    TopUpDetails {
+
+                    SectionTitle {
+                        visible: root.nodeInfo.length > 0
+                        text: qsTr("Node info")
+                    }
+                    Rectangle {
+                        objectName: "dnInfoCard"
                         Layout.fillWidth: true
-                        amountTokens: root.shared.totalTokens ?? ""
-                        amountLabel: qsTr("Needs to hold in total")
-                        payer: root.shared.payer ?? ""
-                        payerAddress: root.shared.payerAddress ?? ""
-                        balanceTokens: root.shared.balanceTokens ?? ""
-                        hasBalance: root.shared.balanceTokens !== undefined
-                        baseUnits: root.shared.send ?? ""
-                        sendTokens: root.shared.sendTokens ?? ""
-                        initialKey: root.shared.initialKey ?? ""
-                        neverFunded: root.shared.balanceIsZero ?? true
+                        visible: root.nodeInfo.length > 0
+                        color: Theme.palette.backgroundSecondary
+                        border.color: Theme.palette.border
+                        border.width: Theme.size.borderWidth
+                        radius: Theme.spacing.radiusLarge
+                        implicitHeight: infoCol.implicitHeight + 2 * Theme.spacing.large
+
+                        ColumnLayout {
+                            id: infoCol
+                            anchors.fill: parent
+                            anchors.margins: Theme.spacing.large
+                            spacing: Theme.spacing.medium
+                            Repeater {
+                                model: root.nodeInfo
+                                delegate: InfoRow {
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    info: modelData
+                                }
+                            }
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.alignment: Qt.AlignTop
+                    spacing: Theme.spacing.large
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing.small
+                        SectionTitle {
+                            Layout.fillWidth: false
+                            text: qsTr("RLN memberships")
+                        }
+                        RlnInfo {
+                            objectName: "rlnInfo"
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                    }
+                    LogosText {
+                        Layout.fillWidth: true
+                        Layout.topMargin: -Theme.spacing.medium
+                        text: qsTr("A membership lets this Basecamp send on Logos Messaging. The node gets one for each registry by itself.")
+                        color: Theme.palette.textSecondary
+                        wrapMode: Text.WordWrap
+                    }
+
+                    // Both rows wait for the same account: say the total once, with the address.
+                    Rectangle {
+                        objectName: "rlnSharedTopUp"
+                        Layout.fillWidth: true
+                        visible: root.shared.totalTokens !== undefined
+                        color: Theme.palette.backgroundSecondary
+                        border.color: Theme.palette.errorBorder
+                        border.width: Theme.size.borderWidth
+                        radius: Theme.spacing.radiusLarge
+                        implicitHeight: sharedCol.implicitHeight + 2 * Theme.spacing.large
+
+                        ColumnLayout {
+                            id: sharedCol
+                            anchors.fill: parent
+                            anchors.margins: Theme.spacing.large
+                            spacing: Theme.spacing.small
+                            LogosText {
+                                Layout.fillWidth: true
+                                text: qsTr("Both need funds from the same account")
+                                font.weight: Theme.typography.weightBold
+                                wrapMode: Text.WordWrap
+                            }
+                            TopUpDetails {
+                                Layout.fillWidth: true
+                                amountTokens: root.shared.totalTokens ?? ""
+                                amountLabel: qsTr("Needs to hold in total")
+                                payer: root.shared.payer ?? ""
+                                payerAddress: root.shared.payerAddress ?? ""
+                                balanceTokens: root.shared.balanceTokens ?? ""
+                                hasBalance: root.shared.balanceTokens !== undefined
+                                baseUnits: root.shared.send ?? ""
+                                sendTokens: root.shared.sendTokens ?? ""
+                                initialKey: root.shared.initialKey ?? ""
+                                neverFunded: root.shared.balanceIsZero ?? true
+                            }
+                        }
+                    }
+
+                    StatusRow {
+                        objectName: "rlnMessagingRow"
+                        Layout.fillWidth: true
+                        name: qsTr("Messaging")
+                        purpose: qsTr("To send messages on Logos Messaging.")
+                        row: root.messagingRow
+                        sharedTopUp: root.shared.totalTokens !== undefined
+                    }
+
+                    StatusRow {
+                        objectName: "rlnMixRow"
+                        Layout.fillWidth: true
+                        name: qsTr("Mix")
+                        purpose: qsTr("To send through Mix, which hides who sent a message.")
+                        row: root.mixRow
+                        sharedTopUp: root.shared.totalTokens !== undefined
                     }
                 }
             }
 
-            StatusRow {
-                objectName: "rlnMessagingRow"
-                Layout.fillWidth: true
-                name: qsTr("Messaging")
-                purpose: qsTr("To send messages on Logos Messaging.")
-                row: root.messagingRow
-                sharedTopUp: root.shared.totalTokens !== undefined
-            }
-
-            StatusRow {
-                objectName: "rlnMixRow"
-                Layout.fillWidth: true
-                name: qsTr("Mix")
-                purpose: qsTr("To send through Mix, which hides who sent a message.")
-                row: root.mixRow
-                sharedTopUp: root.shared.totalTokens !== undefined
-            }
-
             Item {
                 Layout.preferredHeight: Theme.spacing.large
+            }
+        }
+    }
+
+    component SectionTitle: LogosText {
+        Layout.fillWidth: true
+        font.pixelSize: Theme.typography.subtitleText
+        font.weight: Theme.typography.weightBold
+        wrapMode: Text.WordWrap
+    }
+
+    // The node: is there one, is it connected (as the node says), and where its RLN stands.
+    component NodeCard: Rectangle {
+        id: card
+
+        readonly property string tone: root.conn.tone ?? ""
+
+        color: Theme.palette.backgroundSecondary
+        border.color: Theme.palette.border
+        border.width: Theme.size.borderWidth
+        radius: Theme.spacing.radiusLarge
+        implicitHeight: cardCol.implicitHeight + 2 * Theme.spacing.large
+
+        ColumnLayout {
+            id: cardCol
+            anchors.fill: parent
+            anchors.margins: Theme.spacing.large
+            spacing: Theme.spacing.small
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                LogosText {
+                    Layout.fillWidth: true
+                    text: qsTr("Node")
+                    font.pixelSize: Theme.typography.subtitleText
+                    font.weight: Theme.typography.weightBold
+                    elide: Text.ElideRight
+                }
+                LogosBadge {
+                    objectName: "dnConnBadge"
+                    text: root.nodeState === "running" ? (root.conn.label ?? qsTr("Unknown"))
+                        : root.nodeState === "noNode" ? qsTr("Not started")
+                        : root.nodeState === "stopped" ? qsTr("Stopped")
+                        : qsTr("Can't check")
+                    color: root.nodeState !== "running" ? Theme.palette.textSecondary
+                        : card.tone === "good" ? Theme.palette.success
+                        : card.tone === "warn" ? Theme.palette.warning
+                        : card.tone === "bad" ? Theme.palette.error
+                        : Theme.palette.textSecondary
+                }
+            }
+            LogosText {
+                objectName: "dnNodeState"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: Theme.palette.textSecondary
+                text: root.nodeState === "running" ? qsTr("Running. Connection: %1, as the node reports it.").arg(root.conn.label ?? qsTr("unknown"))
+                    : root.nodeState === "noNode" ? qsTr("The messaging node isn't running yet. It starts when you open an app that sends messages, such as Chat, Radio or Feedback. This page updates by itself.")
+                    : root.nodeState === "stopped" ? qsTr("The node was created but is stopped. The app that started it can start it again.")
+                    : (root.node.detail ?? "")
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: root.node.rln !== undefined
+                spacing: Theme.spacing.small
+                LogosText {
+                    text: qsTr("RLN")
+                    color: Theme.palette.textTertiary
+                    font.weight: Theme.typography.weightBold
+                }
+                LogosText {
+                    objectName: "dnRlnLine"
+                    Layout.fillWidth: true
+                    text: root.node.rln ? root.node.rln.text : ""
+                    color: Theme.palette.textSecondary
+                    wrapMode: Text.WordWrap
+                }
+            }
+        }
+    }
+
+    // One node info item: its label, then each value. Long ids show shortened, with a copy action that
+    // copies the whole value.
+    component InfoRow: GridLayout {
+        id: infoRow
+
+        property var info: ({})
+        readonly property var values: infoRow.info.values ?? []
+        readonly property var shorts: infoRow.info.shorts ?? []
+
+        objectName: "dnInfo." + (infoRow.info.id ?? "")
+        // Label above the values when there is no room beside them.
+        columns: infoRow.width < 480 ? 1 : 2
+        columnSpacing: Theme.spacing.medium
+        rowSpacing: Theme.spacing.tiny
+
+        LogosText {
+            Layout.alignment: Qt.AlignTop
+            Layout.preferredWidth: infoRow.columns === 2 ? 140 : -1
+            text: infoRow.info.label ?? ""
+            color: Theme.palette.textSecondary
+            wrapMode: Text.WordWrap
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.tiny
+            // Several values (addresses, store nodes): a count first when it says more than the list.
+            LogosText {
+                Layout.fillWidth: true
+                visible: infoRow.info.id === "StoreNodes"
+                text: infoRow.info.display ?? ""
+                wrapMode: Text.WordWrap
+            }
+            // One long id: shortened, with a copy action for the whole value.
+            LogosCopyableText {
+                objectName: "dnCopy." + (infoRow.info.id ?? "")
+                Layout.fillWidth: true
+                visible: infoRow.info.copy === true && infoRow.values.length === 1
+                text: infoRow.shorts[0] ?? ""
+                copyText: infoRow.values[0] ?? ""
+            }
+            // Several (addresses, store nodes): each on its own line, wrapped rather than cut, and one copy
+            // action for all of them, whole, one per line.
+            RowLayout {
+                Layout.fillWidth: true
+                visible: infoRow.info.copy === true && infoRow.values.length > 1
+                spacing: Theme.spacing.small
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.tiny
+                    Repeater {
+                        model: infoRow.values.length > 1 ? infoRow.shorts : []
+                        delegate: LogosText {
+                            required property string modelData
+                            Layout.fillWidth: true
+                            text: modelData
+                            wrapMode: Text.WrapAnywhere
+                        }
+                    }
+                }
+                LogosCopyButton {
+                    objectName: "dnCopyAll." + (infoRow.info.id ?? "")
+                    Layout.alignment: Qt.AlignTop
+                    value: infoRow.values.join("\n")
+                }
+            }
+            LogosText {
+                Layout.fillWidth: true
+                visible: !infoRow.info.copy
+                text: infoRow.info.display ?? ""
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             }
         }
     }

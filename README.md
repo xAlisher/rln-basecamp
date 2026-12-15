@@ -1,3 +1,30 @@
+# delivery_node_ui: Delivery Node (branch `feat/delivery-node`)
+
+> **Test build, not released.** A new package (`delivery_node_ui` 0.1.0, "Delivery Node") built from
+> rln_ui 0.4.8 on this branch; rln_ui itself stays as released on `master`. Needs Basecamp 0.4.x.
+
+One read-only page about this Basecamp's Logos Messaging node:
+
+- **Node**: is there a node, and its connection status as `delivery_module.getConnectionStatus()` reports
+  it (updated between checks by the `connectionStateChanged` event), plus the RLN state line from
+  `rlnState()`.
+- **Peers and traffic**: read from the node's own metrics (`collectOpenMetricsText()`): connected peers
+  (`libp2p_peers`), relay peers (`logos_delivery_connected_peers`, relay protocol), known peers
+  (`logos_delivery_peer_store_size`), bytes received and sent (`libp2p_network_bytes_total`), messages
+  relayed (`logos_delivery_node_messages_total{type="relay"}`) and delivered to apps
+  (`logos_delivery_recv_messages_total`). A metric the node doesn't report gets no card.
+- **Node info**: every item `getAvailableNodeInfoIDs()` advertises, read with `getNodeInfo(id)`: version,
+  peer ID, listen addresses, ENR, Mix public key, bound ports, store nodes, largest message. Long ids are
+  shortened in the middle with a copy action for the whole value.
+- **RLN memberships**: the Messaging and Mix rows with top-up guidance, exactly as rln_ui (below).
+
+It never calls `createNode`, `start`, `stop` or `send`. With no node it says so and keeps checking every
+10 seconds; once another app (Chat, Radio, Feedback) starts the node, the page fills in by itself.
+Parsers: `src/NodeStatus.*`, tested on real answers from delivery_module 0.4.2 (`tests/fixtures/node-*`,
+`tests/run-unit.sh`).
+
+---
+
 # rln_ui: RLN Membership
 
 > **📦 Install:** the signed [v0.4.8 release](https://github.com/xAlisher/rln-basecamp/releases/tag/v0.4.8)

@@ -1,0 +1,24 @@
+// The view's interface to the backend (run as the core module delivery_node_ui_backend). Data in, one slot
+// out: the backend reads delivery_module, rln_module and rln_lez_module and publishes what they said; the
+// view only renders it and asks for a refresh. Read-only: nothing here starts the node, sends or moves value.
+class DeliveryNodeBackend
+{
+    // The node: {state: noNode | running | stopped | unreachable, detail?, connection: {status, label, tone}?,
+    // rln: {state, text}?}. Empty until the first read finished, so the view shows nothing it guessed.
+    PROP(QVariantMap node READONLY)
+    // Node info rows, in order (NodeStatus.h infoRow): {id, label, values, shorts, display, copy}.
+    PROP(QVariantList nodeInfo READONLY)
+    // Peers and traffic read from the node's metrics (NodeStatus.h trafficRows): {id, label, value, caption?}.
+    PROP(QVariantList traffic READONLY)
+    // One row per RLN registry; keys from RlnStatus.h (kind, title, detail, and per kind the top-up fields).
+    PROP(QVariantMap messaging READONLY)
+    PROP(QVariantMap mix READONLY)
+    // Both rows wait for funds from one payer: {payer, payerAddress, totalTokens, balanceTokens?}.
+    PROP(QVariantMap sharedTopUp READONLY)
+    // Wall-clock ms of the last finished read (0 before the first).
+    PROP(double checkedAtMs=0 READONLY)
+    // A read is in flight.
+    PROP(bool checking=false READONLY)
+
+    SLOT(void refresh())
+}

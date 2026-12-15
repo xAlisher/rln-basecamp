@@ -1,25 +1,46 @@
 {
-  "name": "rln_ui",
-  "display_name": "RLN Membership",
-  "version": "0.4.8",
+  "name": "delivery_node_ui",
+  "display_name": "Delivery Node",
+  "version": "0.1.0",
   "type": "ui_qml",
   "category": "messaging",
-  "description": "Shows whether this Basecamp's messaging node has its RLN memberships on Logos Messaging, and when it couldn't get one for free, which account to top up and by how much.",
-  "main": "rln_ui_plugin",
+  "description": "Shows this Basecamp's Logos Messaging (delivery) node: connection, node info, peers and traffic, and its RLN memberships with what to top up when it couldn't get one for free. Read-only.",
+  "main": "delivery_node_ui_plugin",
   "backend": "module",
   "icon": "src/icons/icon.png",
   "view": "qml/Main.qml",
-  "codegen": { "rep": "src/rln_ui.rep", "backend_class": "RlnUiBackend", "backend_header": "RlnUiBackend.h" },
+  "codegen": {
+    "rep": "src/delivery_node_ui.rep",
+    "backend_class": "DeliveryNodeBackend",
+    "backend_header": "DeliveryNodeBackend.h"
+  },
   "dependencies": [
-    { "name": "delivery_module", "version": ">=0.4.0" },
-    { "name": "rln_module", "version": ">=0.20.0" },
-    { "name": "rln_lez_module", "version": ">=6.3.0" }
+    {
+      "name": "delivery_module",
+      "version": ">=0.4.0"
+    },
+    {
+      "name": "rln_module",
+      "version": ">=0.20.0"
+    },
+    {
+      "name": "rln_lez_module",
+      "version": ">=6.3.0"
+    }
   ],
   "provides": [],
   "uses": [],
   "nix": {
-    "packages": { "build": [], "runtime": [] },
+    "packages": {
+      "build": [],
+      "runtime": []
+    },
     "external_libraries": [],
-    "cmake": { "find_packages": [], "extra_sources": [], "extra_include_dirs": [], "extra_link_libraries": [] }
+    "cmake": {
+      "find_packages": [],
+      "extra_sources": [],
+      "extra_include_dirs": [],
+      "extra_link_libraries": []
+    }
   }
 }

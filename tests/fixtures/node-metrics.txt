@@ -1,0 +1,1590 @@
+# HELP process_info CPU and memory usage
+# TYPE process_info gauge
+process_virtual_memory_bytes 773226496.0
+process_resident_memory_bytes 108281856.0
+process_start_time_seconds 1797329352.23
+process_cpu_seconds_total 0.38
+process_max_fds 1048576.0
+process_open_fds 51.0
+
+# HELP nim_runtime_info Nim runtime info
+# TYPE nim_runtime_info gauge
+
+# HELP nim_gc_mem_bytes the number of bytes that are owned by a thread's GC
+# TYPE nim_gc_mem_bytes gauge
+
+# HELP nim_gc_mem_occupied_bytes the number of bytes that are owned by a thread's GC and hold data
+# TYPE nim_gc_mem_occupied_bytes gauge
+
+# HELP libp2p_open_streams open stream instances
+# TYPE libp2p_open_streams gauge
+libp2p_open_streams{type="ChronosStream",dir="out"} 7.0
+libp2p_open_streams{type="OptimisticStream",dir="out"} 10.0
+libp2p_open_streams{type="QuicSession",dir="in"} 0.0
+libp2p_open_streams{type="QuicSession",dir="out"} 3.0
+libp2p_open_streams{type="QuicStream",dir="in"} 3.0
+libp2p_open_streams{type="QuicStream",dir="out"} 3.0
+libp2p_open_streams{type="SecureConn",dir="out"} 7.0
+libp2p_open_streams{type="YamuxStream",dir="in"} 7.0
+libp2p_open_streams{type="YamuxStream",dir="out"} 7.0
+
+# HELP libp2p_stream_resets streams reset locally
+# TYPE libp2p_stream_resets counter
+libp2p_stream_resets_total{type="QuicStream",direction="out"} 1.0
+libp2p_stream_resets_created{type="QuicStream",direction="out"} 1797329385.0
+
+# HELP libp2p_network_bytes total traffic
+# TYPE libp2p_network_bytes counter
+libp2p_network_bytes_total{direction="in"} 95406.0
+libp2p_network_bytes_created{direction="in"} 1797329358.0
+libp2p_network_bytes_total{direction="out"} 34105.0
+libp2p_network_bytes_created{direction="out"} 1797329358.0
+
+# HELP libp2p_stream_timeouts stream inactivity timeouts
+# TYPE libp2p_stream_timeouts counter
+
+# HELP libp2p_protocol_stream_cap_rejections_total protocol stream budget rejections
+# TYPE libp2p_protocol_stream_cap_rejections_total counter
+
+# HELP libp2p_protocol_streams_open protocol stream instances currently open
+# TYPE libp2p_protocol_streams_open gauge
+libp2p_protocol_streams_open{protocol="/ipfs/id/1.0.0",direction="in"} 0.0
+libp2p_protocol_streams_open{protocol="/ipfs/ping/1.0.0",direction="in"} 0.0
+libp2p_protocol_streams_open{protocol="/ipfs/ping/1.0.0",direction="out"} 0.0
+libp2p_protocol_streams_open{protocol="/libp2p/autonat/1.0.0",direction="out"} 0.0
+libp2p_protocol_streams_open{protocol="/vac/waku/metadata/1.0.0",direction="in"} 0.0
+libp2p_protocol_streams_open{protocol="/vac/waku/metadata/1.0.0",direction="out"} 0.0
+libp2p_protocol_streams_open{protocol="/vac/waku/relay/2.0.0",direction="in"} 10.0
+libp2p_protocol_streams_open{protocol="/vac/waku/relay/2.0.0",direction="out"} 10.0
+
+# HELP libp2p_streams_opened protocol streams opened
+# TYPE libp2p_streams_opened counter
+libp2p_streams_opened_total{protocol="/ipfs/id/1.0.0",direction="in"} 10.0
+libp2p_streams_opened_created{protocol="/ipfs/id/1.0.0",direction="in"} 1797329358.0
+libp2p_streams_opened_total{protocol="/ipfs/ping/1.0.0",direction="in"} 3.0
+libp2p_streams_opened_created{protocol="/ipfs/ping/1.0.0",direction="in"} 1797329368.0
+libp2p_streams_opened_total{protocol="/ipfs/ping/1.0.0",direction="out"} 16.0
+libp2p_streams_opened_created{protocol="/ipfs/ping/1.0.0",direction="out"} 1797329370.0
+libp2p_streams_opened_total{protocol="/libp2p/autonat/1.0.0",direction="out"} 1.0
+libp2p_streams_opened_created{protocol="/libp2p/autonat/1.0.0",direction="out"} 1797329384.0
+libp2p_streams_opened_total{protocol="/vac/waku/metadata/1.0.0",direction="in"} 10.0
+libp2p_streams_opened_created{protocol="/vac/waku/metadata/1.0.0",direction="in"} 1797329358.0
+libp2p_streams_opened_total{protocol="/vac/waku/metadata/1.0.0",direction="out"} 10.0
+libp2p_streams_opened_created{protocol="/vac/waku/metadata/1.0.0",direction="out"} 1797329358.0
+libp2p_streams_opened_total{protocol="/vac/waku/relay/2.0.0",direction="in"} 10.0
+libp2p_streams_opened_created{protocol="/vac/waku/relay/2.0.0",direction="in"} 1797329358.0
+libp2p_streams_opened_total{protocol="/vac/waku/relay/2.0.0",direction="out"} 10.0
+libp2p_streams_opened_created{protocol="/vac/waku/relay/2.0.0",direction="out"} 1797329358.0
+
+# HELP libp2p_streams_closed protocol streams closed
+# TYPE libp2p_streams_closed counter
+libp2p_streams_closed_total{protocol="/ipfs/id/1.0.0",direction="in"} 10.0
+libp2p_streams_closed_created{protocol="/ipfs/id/1.0.0",direction="in"} 1797329358.0
+libp2p_streams_closed_total{protocol="/ipfs/ping/1.0.0",direction="in"} 3.0
+libp2p_streams_closed_created{protocol="/ipfs/ping/1.0.0",direction="in"} 1797329368.0
+libp2p_streams_closed_total{protocol="/ipfs/ping/1.0.0",direction="out"} 16.0
+libp2p_streams_closed_created{protocol="/ipfs/ping/1.0.0",direction="out"} 1797329370.0
+libp2p_streams_closed_total{protocol="/libp2p/autonat/1.0.0",direction="out"} 1.0
+libp2p_streams_closed_created{protocol="/libp2p/autonat/1.0.0",direction="out"} 1797329385.0
+libp2p_streams_closed_total{protocol="/vac/waku/metadata/1.0.0",direction="in"} 10.0
+libp2p_streams_closed_created{protocol="/vac/waku/metadata/1.0.0",direction="in"} 1797329358.0
+libp2p_streams_closed_total{protocol="/vac/waku/metadata/1.0.0",direction="out"} 10.0
+libp2p_streams_closed_created{protocol="/vac/waku/metadata/1.0.0",direction="out"} 1797329358.0
+
+# HELP libp2p_pubsub_sig_verify_success pubsub successfully validated messages
+# TYPE libp2p_pubsub_sig_verify_success counter
+libp2p_pubsub_sig_verify_success_total 0.0
+libp2p_pubsub_sig_verify_success_created 1797329354.0
+
+# HELP libp2p_pubsub_sig_verify_failure pubsub failed validated messages
+# TYPE libp2p_pubsub_sig_verify_failure counter
+libp2p_pubsub_sig_verify_failure_total 0.0
+libp2p_pubsub_sig_verify_failure_created 1797329354.0
+
+# HELP libp2p_gossipsub_partial_message_groups number of partial-message groups currently tracked
+# TYPE libp2p_gossipsub_partial_message_groups gauge
+libp2p_gossipsub_partial_message_groups 0.0
+
+# HELP libp2p_gossipsub_partial_message_groups_dropped number of partial-message groups dropped due to configured limits
+# TYPE libp2p_gossipsub_partial_message_groups_dropped counter
+libp2p_gossipsub_partial_message_groups_dropped_total 0.0
+libp2p_gossipsub_partial_message_groups_dropped_created 1797329354.0
+
+# HELP libp2p_gossipsub_imreceiving_saved_messages number of duplicates avoided by imreceiving
+# TYPE libp2p_gossipsub_imreceiving_saved_messages counter
+libp2p_gossipsub_imreceiving_saved_messages_total 0.0
+libp2p_gossipsub_imreceiving_saved_messages_created 1797329354.0
+
+# HELP libp2p_gossipsub_topic_stream_frames_rejected outgoing topic frames rejected before enqueueing
+# TYPE libp2p_gossipsub_topic_stream_frames_rejected counter
+
+# HELP libp2p_pubsub_send_stream_opens send stream open attempts by outcome
+# TYPE libp2p_pubsub_send_stream_opens counter
+libp2p_pubsub_send_stream_opens_total{result="ok"} 10.0
+libp2p_pubsub_send_stream_opens_created{result="ok"} 1797329358.0
+
+# HELP libp2p_peers total connected peers
+# TYPE libp2p_peers gauge
+libp2p_peers 10.0
+
+# HELP libp2p_connmgr_trim_total total connection manager trim cycles
+# TYPE libp2p_connmgr_trim_total counter
+libp2p_connmgr_trim_total_total 0.0
+libp2p_connmgr_trim_total_created 1797329354.0
+
+# HELP libp2p_connmgr_pruned_peers_total total peers pruned by connection manager
+# TYPE libp2p_connmgr_pruned_peers_total counter
+libp2p_connmgr_pruned_peers_total_total 0.0
+libp2p_connmgr_pruned_peers_total_created 1797329354.0
+
+# HELP libp2p_connections_opened connections opened
+# TYPE libp2p_connections_opened counter
+libp2p_connections_opened_total{direction="in"} 1.0
+libp2p_connections_opened_created{direction="in"} 1797329385.0
+libp2p_connections_opened_total{direction="out"} 10.0
+libp2p_connections_opened_created{direction="out"} 1797329358.0
+
+# HELP libp2p_connections_closed connections closed
+# TYPE libp2p_connections_closed counter
+libp2p_connections_closed_total{direction="in"} 1.0
+libp2p_connections_closed_created{direction="in"} 1797329385.0
+
+# HELP libp2p_failed_upgrades_incoming incoming connections failed upgrades
+# TYPE libp2p_failed_upgrades_incoming counter
+libp2p_failed_upgrades_incoming_total 1.0
+libp2p_failed_upgrades_incoming_created 1797329354.0
+
+# HELP libp2p_failed_upgrades_outgoing outgoing connections failed upgrades
+# TYPE libp2p_failed_upgrades_outgoing counter
+libp2p_failed_upgrades_outgoing_total 0.0
+libp2p_failed_upgrades_outgoing_created 1797329354.0
+
+# HELP libp2p_dial_backoffs failures that started or raised a backoff
+# TYPE libp2p_dial_backoffs counter
+
+# HELP libp2p_dial_backoff_skips dials skipped while on backoff
+# TYPE libp2p_dial_backoff_skips counter
+
+# HELP libp2p_dial_backoff_entries entries in the dial backoff table, capped at MaxBackoffEntries
+# TYPE libp2p_dial_backoff_entries gauge
+
+# HELP libp2p_dial_candidates candidates a ranked dial queued after dedup
+# TYPE libp2p_dial_candidates histogram
+libp2p_dial_candidates_sum 0.0
+libp2p_dial_candidates_count 0.0
+libp2p_dial_candidates_created 1797329354.0
+libp2p_dial_candidates_bucket{le="1.0"} 0.0
+libp2p_dial_candidates_bucket{le="2.0"} 0.0
+libp2p_dial_candidates_bucket{le="4.0"} 0.0
+libp2p_dial_candidates_bucket{le="8.0"} 0.0
+libp2p_dial_candidates_bucket{le="16.0"} 0.0
+libp2p_dial_candidates_bucket{le="32.0"} 0.0
+libp2p_dial_candidates_bucket{le="+Inf"} 0.0
+
+# HELP libp2p_dial_winner_rank ranked dials won, by rank
+# TYPE libp2p_dial_winner_rank counter
+
+# HELP libp2p_dial_cancelled_attempts losing attempts that a ranked dial cancelled or closed
+# TYPE libp2p_dial_cancelled_attempts counter
+libp2p_dial_cancelled_attempts_total 0.0
+libp2p_dial_cancelled_attempts_created 1797329354.0
+
+# HELP libp2p_total_dial_attempts total attempted dials
+# TYPE libp2p_total_dial_attempts counter
+libp2p_total_dial_attempts_total 19.0
+libp2p_total_dial_attempts_created 1797329354.0
+
+# HELP libp2p_successful_dials dialed successful peers
+# TYPE libp2p_successful_dials counter
+libp2p_successful_dials_total 10.0
+libp2p_successful_dials_created 1797329354.0
+
+# HELP libp2p_failed_dials failed dials
+# TYPE libp2p_failed_dials counter
+libp2p_failed_dials_total 5.0
+libp2p_failed_dials_created 1797329354.0
+
+# HELP libp2p_dial_duration_ms dial and connection upgrade duration in milliseconds
+# TYPE libp2p_dial_duration_ms histogram
+libp2p_dial_duration_ms_sum{result="cancelled"} 27997.0
+libp2p_dial_duration_ms_count{result="cancelled"} 4.0
+libp2p_dial_duration_ms_created{result="cancelled"} 1797329384.0
+libp2p_dial_duration_ms_bucket{result="cancelled",le="10.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="cancelled",le="25.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="cancelled",le="50.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="cancelled",le="100.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="cancelled",le="250.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="cancelled",le="500.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="cancelled",le="1000.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="cancelled",le="2500.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="cancelled",le="5000.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="cancelled",le="10000.0"} 4.0
+libp2p_dial_duration_ms_bucket{result="cancelled",le="30000.0"} 4.0
+libp2p_dial_duration_ms_bucket{result="cancelled",le="+Inf"} 4.0
+libp2p_dial_duration_ms_sum{result="failed"} 15002.0
+libp2p_dial_duration_ms_count{result="failed"} 5.0
+libp2p_dial_duration_ms_created{result="failed"} 1797329377.0
+libp2p_dial_duration_ms_bucket{result="failed",le="10.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="failed",le="25.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="failed",le="50.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="failed",le="100.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="failed",le="250.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="failed",le="500.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="failed",le="1000.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="failed",le="2500.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="failed",le="5000.0"} 5.0
+libp2p_dial_duration_ms_bucket{result="failed",le="10000.0"} 5.0
+libp2p_dial_duration_ms_bucket{result="failed",le="30000.0"} 5.0
+libp2p_dial_duration_ms_bucket{result="failed",le="+Inf"} 5.0
+libp2p_dial_duration_ms_sum{result="success"} 4038.0
+libp2p_dial_duration_ms_count{result="success"} 10.0
+libp2p_dial_duration_ms_created{result="success"} 1797329358.0
+libp2p_dial_duration_ms_bucket{result="success",le="10.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="success",le="25.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="success",le="50.0"} 0.0
+libp2p_dial_duration_ms_bucket{result="success",le="100.0"} 1.0
+libp2p_dial_duration_ms_bucket{result="success",le="250.0"} 5.0
+libp2p_dial_duration_ms_bucket{result="success",le="500.0"} 8.0
+libp2p_dial_duration_ms_bucket{result="success",le="1000.0"} 10.0
+libp2p_dial_duration_ms_bucket{result="success",le="2500.0"} 10.0
+libp2p_dial_duration_ms_bucket{result="success",le="5000.0"} 10.0
+libp2p_dial_duration_ms_bucket{result="success",le="10000.0"} 10.0
+libp2p_dial_duration_ms_bucket{result="success",le="30000.0"} 10.0
+libp2p_dial_duration_ms_bucket{result="success",le="+Inf"} 10.0
+
+# HELP libp2p_pubsub_peers pubsub peer instances
+# TYPE libp2p_pubsub_peers gauge
+libp2p_pubsub_peers 10.0
+
+# HELP libp2p_pubsub_topics pubsub subscribed topics
+# TYPE libp2p_pubsub_topics gauge
+libp2p_pubsub_topics 8.0
+
+# HELP libp2p_pubsub_subscriptions pubsub subscription operations
+# TYPE libp2p_pubsub_subscriptions counter
+libp2p_pubsub_subscriptions_total 8.0
+libp2p_pubsub_subscriptions_created 1797329354.0
+
+# HELP libp2p_pubsub_unsubscriptions pubsub unsubscription operations
+# TYPE libp2p_pubsub_unsubscriptions counter
+libp2p_pubsub_unsubscriptions_total 0.0
+libp2p_pubsub_unsubscriptions_created 1797329354.0
+
+# HELP libp2p_pubsub_topic_handlers pubsub subscribed topics handlers count
+# TYPE libp2p_pubsub_topic_handlers gauge
+libp2p_pubsub_topic_handlers{topic="other"} 8.0
+
+# HELP libp2p_pubsub_validation_success pubsub successfully validated messages
+# TYPE libp2p_pubsub_validation_success counter
+libp2p_pubsub_validation_success_total 42.0
+libp2p_pubsub_validation_success_created 1797329354.0
+
+# HELP libp2p_pubsub_validation_failure pubsub failed validated messages
+# TYPE libp2p_pubsub_validation_failure counter
+libp2p_pubsub_validation_failure_total 0.0
+libp2p_pubsub_validation_failure_created 1797329354.0
+
+# HELP libp2p_pubsub_validation_ignore pubsub ignore validated messages
+# TYPE libp2p_pubsub_validation_ignore counter
+libp2p_pubsub_validation_ignore_total 0.0
+libp2p_pubsub_validation_ignore_created 1797329354.0
+
+# HELP libp2p_pubsub_messages_published published messages
+# TYPE libp2p_pubsub_messages_published counter
+
+# HELP libp2p_pubsub_messages_published_partial published partial messages
+# TYPE libp2p_pubsub_messages_published_partial counter
+
+# HELP libp2p_pubsub_messages_rebroadcasted re-broadcasted messages
+# TYPE libp2p_pubsub_messages_rebroadcasted counter
+libp2p_pubsub_messages_rebroadcasted_total{topic="generic"} 4.0
+libp2p_pubsub_messages_rebroadcasted_created{topic="generic"} 1797329360.0
+
+# HELP libp2p_pubsub_broadcast_subscriptions pubsub broadcast subscriptions
+# TYPE libp2p_pubsub_broadcast_subscriptions counter
+libp2p_pubsub_broadcast_subscriptions_total{topic="generic"} 80.0
+libp2p_pubsub_broadcast_subscriptions_created{topic="generic"} 1797329358.0
+
+# HELP libp2p_pubsub_broadcast_unsubscriptions pubsub broadcast unsubscriptions
+# TYPE libp2p_pubsub_broadcast_unsubscriptions counter
+
+# HELP libp2p_pubsub_broadcast_messages pubsub broadcast messages
+# TYPE libp2p_pubsub_broadcast_messages counter
+libp2p_pubsub_broadcast_messages_total{topic="generic"} 4.0
+libp2p_pubsub_broadcast_messages_created{topic="generic"} 1797329360.0
+
+# HELP libp2p_pubsub_received_subscriptions pubsub received subscriptions
+# TYPE libp2p_pubsub_received_subscriptions counter
+libp2p_pubsub_received_subscriptions_total{topic="generic"} 80.0
+libp2p_pubsub_received_subscriptions_created{topic="generic"} 1797329358.0
+
+# HELP libp2p_pubsub_received_unsubscriptions pubsub received subscriptions
+# TYPE libp2p_pubsub_received_unsubscriptions counter
+
+# HELP libp2p_pubsub_received_messages pubsub received messages
+# TYPE libp2p_pubsub_received_messages counter
+libp2p_pubsub_received_messages_total{topic="generic"} 53.0
+libp2p_pubsub_received_messages_created{topic="generic"} 1797329360.0
+
+# HELP libp2p_pubsub_broadcast_iwant pubsub broadcast iwant
+# TYPE libp2p_pubsub_broadcast_iwant counter
+libp2p_pubsub_broadcast_iwant_total 29.0
+libp2p_pubsub_broadcast_iwant_created 1797329354.0
+
+# HELP libp2p_pubsub_broadcast_ihave pubsub broadcast ihave
+# TYPE libp2p_pubsub_broadcast_ihave counter
+libp2p_pubsub_broadcast_ihave_total{topic="generic"} 39.0
+libp2p_pubsub_broadcast_ihave_created{topic="generic"} 1797329366.0
+
+# HELP libp2p_pubsub_broadcast_graft pubsub broadcast graft
+# TYPE libp2p_pubsub_broadcast_graft counter
+libp2p_pubsub_broadcast_graft_total{topic="generic"} 80.0
+libp2p_pubsub_broadcast_graft_created{topic="generic"} 1797329358.0
+
+# HELP libp2p_pubsub_broadcast_prune pubsub broadcast prune
+# TYPE libp2p_pubsub_broadcast_prune counter
+
+# HELP libp2p_pubsub_received_iwant pubsub broadcast iwant
+# TYPE libp2p_pubsub_received_iwant counter
+libp2p_pubsub_received_iwant_total 0.0
+libp2p_pubsub_received_iwant_created 1797329354.0
+
+# HELP libp2p_pubsub_received_ihave pubsub broadcast ihave
+# TYPE libp2p_pubsub_received_ihave counter
+libp2p_pubsub_received_ihave_total{topic="generic"} 126.0
+libp2p_pubsub_received_ihave_created{topic="generic"} 1797329360.0
+
+# HELP libp2p_pubsub_received_graft pubsub broadcast graft
+# TYPE libp2p_pubsub_received_graft counter
+
+# HELP libp2p_pubsub_received_prune pubsub broadcast prune
+# TYPE libp2p_pubsub_received_prune counter
+libp2p_pubsub_received_prune_total{topic="generic"} 78.0
+libp2p_pubsub_received_prune_created{topic="generic"} 1797329358.0
+
+# HELP libp2p_gossipsub_peers_scores the scores of the peers in gossipsub
+# TYPE libp2p_gossipsub_peers_scores gauge
+libp2p_gossipsub_peers_scores{agent="unknown"} 45.4
+
+# HELP libp2p_gossipsub_bad_score_disconnection the number of peers disconnected by gossipsub
+# TYPE libp2p_gossipsub_bad_score_disconnection counter
+
+# HELP libp2p_gossipsub_peers_score_firstMessageDeliveries Detailed gossipsub scoring metric
+# TYPE libp2p_gossipsub_peers_score_firstMessageDeliveries gauge
+libp2p_gossipsub_peers_score_firstMessageDeliveries{agent="unknown"} 45.0
+
+# HELP libp2p_gossipsub_peers_score_meshMessageDeliveries Detailed gossipsub scoring metric
+# TYPE libp2p_gossipsub_peers_score_meshMessageDeliveries gauge
+libp2p_gossipsub_peers_score_meshMessageDeliveries{agent="unknown"} 0.0
+
+# HELP libp2p_gossipsub_peers_score_meshFailurePenalty Detailed gossipsub scoring metric
+# TYPE libp2p_gossipsub_peers_score_meshFailurePenalty gauge
+libp2p_gossipsub_peers_score_meshFailurePenalty{agent="unknown"} 0.0
+
+# HELP libp2p_gossipsub_peers_score_invalidMessageDeliveries Detailed gossipsub scoring metric
+# TYPE libp2p_gossipsub_peers_score_invalidMessageDeliveries gauge
+libp2p_gossipsub_peers_score_invalidMessageDeliveries{agent="unknown"} 0.0
+
+# HELP libp2p_gossipsub_peers_score_appScore Detailed gossipsub scoring metric
+# TYPE libp2p_gossipsub_peers_score_appScore gauge
+libp2p_gossipsub_peers_score_appScore{agent="unknown"} 0.0
+
+# HELP libp2p_gossipsub_peers_score_slowPeerPenalty Detailed gossipsub scoring metric
+# TYPE libp2p_gossipsub_peers_score_slowPeerPenalty gauge
+libp2p_gossipsub_peers_score_slowPeerPenalty{agent="unknown"} 0.0
+
+# HELP libp2p_gossipsub_peers_score_behaviourPenalty Detailed gossipsub scoring metric
+# TYPE libp2p_gossipsub_peers_score_behaviourPenalty gauge
+libp2p_gossipsub_peers_score_behaviourPenalty{agent="unknown"} 0.0
+
+# HELP libp2p_gossipsub_peers_score_colocationFactor Detailed gossipsub scoring metric
+# TYPE libp2p_gossipsub_peers_score_colocationFactor gauge
+libp2p_gossipsub_peers_score_colocationFactor{agent="unknown"} 0.0
+
+# HELP libp2p_gossipsub_peers_rate_limit_hits The number of times peers were above their rate limit
+# TYPE libp2p_gossipsub_peers_rate_limit_hits counter
+
+# HELP libp2p_gossipsub_graylisted_rpcs The number of RPCs ignored because the sender is graylisted
+# TYPE libp2p_gossipsub_graylisted_rpcs counter
+
+# HELP libp2p_gossipsub_cache_window_size the number of messages in the cache
+# TYPE libp2p_gossipsub_cache_window_size gauge
+libp2p_gossipsub_cache_window_size 1.0
+
+# HELP libp2p_gossipsub_seen_cache_size number of message IDs retained in the seen cache
+# TYPE libp2p_gossipsub_seen_cache_size gauge
+libp2p_gossipsub_seen_cache_size 39.0
+
+# HELP libp2p_gossipsub_peers_without_send_stream gossipsub peers with no open send stream
+# TYPE libp2p_gossipsub_peers_without_send_stream gauge
+libp2p_gossipsub_peers_without_send_stream 0.0
+
+# HELP libp2p_gossipsub_peers_per_topic_mesh gossipsub peers per topic in mesh
+# TYPE libp2p_gossipsub_peers_per_topic_mesh gauge
+libp2p_gossipsub_peers_per_topic_mesh{topic="other"} 2.0
+
+# HELP libp2p_gossipsub_peers_per_topic_fanout gossipsub peers per topic in fanout
+# TYPE libp2p_gossipsub_peers_per_topic_fanout gauge
+libp2p_gossipsub_peers_per_topic_fanout{topic="other"} 0.0
+
+# HELP libp2p_gossipsub_peers_per_topic_gossipsub gossipsub peers per topic in gossipsub
+# TYPE libp2p_gossipsub_peers_per_topic_gossipsub gauge
+libp2p_gossipsub_peers_per_topic_gossipsub{topic="other"} 80.0
+
+# HELP libp2p_gossipsub_under_dout_topics number of topics below dout
+# TYPE libp2p_gossipsub_under_dout_topics gauge
+libp2p_gossipsub_under_dout_topics 8.0
+
+# HELP libp2p_gossipsub_no_peers_topics number of topics in mesh with no peers
+# TYPE libp2p_gossipsub_no_peers_topics gauge
+libp2p_gossipsub_no_peers_topics 6.0
+
+# HELP libp2p_gossipsub_low_peers_topics number of topics in mesh with at least one but below dlow peers
+# TYPE libp2p_gossipsub_low_peers_topics gauge
+libp2p_gossipsub_low_peers_topics 2.0
+
+# HELP libp2p_gossipsub_healthy_peers_topics number of topics in mesh with at least dlow peers (but below dhigh)
+# TYPE libp2p_gossipsub_healthy_peers_topics gauge
+libp2p_gossipsub_healthy_peers_topics 0.0
+
+# HELP libp2p_gossipsub_above_dhigh_condition number of above dhigh pruning branches ran
+# TYPE libp2p_gossipsub_above_dhigh_condition counter
+
+# HELP libp2p_gossipsub_received_iwants received iwants
+# TYPE libp2p_gossipsub_received_iwants gauge
+
+# HELP libp2p_gossipsub_preamble_saved_iwants number of iwant requests avoided by preamble
+# TYPE libp2p_gossipsub_preamble_saved_iwants counter
+
+# HELP libp2p_gossipsub_inflight_saved_iwants number of iwant requests avoided because one is in flight
+# TYPE libp2p_gossipsub_inflight_saved_iwants counter
+
+# HELP libp2p_gossipsub_failed_publish number of failed publish
+# TYPE libp2p_gossipsub_failed_publish counter
+libp2p_gossipsub_failed_publish_total 0.0
+libp2p_gossipsub_failed_publish_created 1797329354.0
+
+# HELP libp2p_gossipsub_invalid_topic_subscription number of invalid topic subscriptions that happened
+# TYPE libp2p_gossipsub_invalid_topic_subscription counter
+libp2p_gossipsub_invalid_topic_subscription_total 0.0
+libp2p_gossipsub_invalid_topic_subscription_created 1797329354.0
+
+# HELP libp2p_gossipsub_over_topics_high_subscription number of subscriptions rejected for exceeding topicsHigh
+# TYPE libp2p_gossipsub_over_topics_high_subscription counter
+libp2p_gossipsub_over_topics_high_subscription_total 0.0
+libp2p_gossipsub_over_topics_high_subscription_created 1797329354.0
+
+# HELP libp2p_gossipsub_duplicate_during_validation number of duplicates received during message validation
+# TYPE libp2p_gossipsub_duplicate_during_validation counter
+libp2p_gossipsub_duplicate_during_validation_total 0.0
+libp2p_gossipsub_duplicate_during_validation_created 1797329354.0
+
+# HELP libp2p_gossipsub_idontwant_saved_messages number of duplicates avoided by idontwant
+# TYPE libp2p_gossipsub_idontwant_saved_messages counter
+libp2p_gossipsub_idontwant_saved_messages_total 0.0
+libp2p_gossipsub_idontwant_saved_messages_created 1797329354.0
+
+# HELP libp2p_gossipsub_saved_bytes bytes saved by gossipsub optimizations
+# TYPE libp2p_gossipsub_saved_bytes counter
+libp2p_gossipsub_saved_bytes_total{kind="cancelled_relay"} 0.0
+libp2p_gossipsub_saved_bytes_created{kind="cancelled_relay"} 1797329364.0
+libp2p_gossipsub_saved_bytes_total{kind="validation_duplicate"} 0.0
+libp2p_gossipsub_saved_bytes_created{kind="validation_duplicate"} 1797329360.0
+
+# HELP libp2p_gossipsub_duplicate number of duplicates received
+# TYPE libp2p_gossipsub_duplicate counter
+libp2p_gossipsub_duplicate_total 11.0
+libp2p_gossipsub_duplicate_created 1797329354.0
+
+# HELP libp2p_gossipsub_received number of messages received (deduplicated)
+# TYPE libp2p_gossipsub_received counter
+libp2p_gossipsub_received_total 42.0
+libp2p_gossipsub_received_created 1797329354.0
+
+# HELP libp2p_gossipsub_pending_validations number of messages in validation or waiting for a validation slot
+# TYPE libp2p_gossipsub_pending_validations gauge
+libp2p_gossipsub_pending_validations 0.0
+
+# HELP libp2p_gossipsub_rpc_overhead_bytes_max maximum RPC overhead bytes observed in the current one-minute window
+# TYPE libp2p_gossipsub_rpc_overhead_bytes_max gauge
+libp2p_gossipsub_rpc_overhead_bytes_max 192.0
+
+# HELP libp2p_gossipsub_peer_overhead_bytes_per_second_max maximum per-peer overhead bytes observed in a one-second window during the current one-minute window
+# TYPE libp2p_gossipsub_peer_overhead_bytes_per_second_max gauge
+libp2p_gossipsub_peer_overhead_bytes_per_second_max 388.0
+
+# HELP mix_messages_recvd number of mix messages received
+# TYPE mix_messages_recvd counter
+
+# HELP mix_messages_forwarded number of mix messages forwarded
+# TYPE mix_messages_forwarded counter
+
+# HELP mix_messages_error number of mix messages failed processing
+# TYPE mix_messages_error counter
+
+# HELP mix_pool_size number of nodes in the pool
+# TYPE mix_pool_size gauge
+mix_pool_size 7.0
+
+# HELP mix_cover_emitted number of cover packets emitted
+# TYPE mix_cover_emitted counter
+
+# HELP mix_cover_received number of cover packets received at exit (loop return)
+# TYPE mix_cover_received counter
+mix_cover_received_total 0.0
+mix_cover_received_created 1797329354.0
+
+# HELP mix_slot_claim_rejected number of slot claim rejections
+# TYPE mix_slot_claim_rejected counter
+
+# HELP mix_cover_error number of cover traffic errors
+# TYPE mix_cover_error counter
+
+# HELP mix_cover_precomputed number of cover packets pre-computed per epoch
+# TYPE mix_cover_precomputed counter
+mix_cover_precomputed_total 0.0
+mix_cover_precomputed_created 1797329354.0
+
+# HELP mix_surb_creds_active number of SURB reply credentials currently held by the sender
+# TYPE mix_surb_creds_active gauge
+mix_surb_creds_active 0.0
+
+# HELP mix_surb_creds_expired number of SURB reply credentials reclaimed after TTL (replies never arrived)
+# TYPE mix_surb_creds_expired counter
+mix_surb_creds_expired_total 0.0
+mix_surb_creds_expired_created 1797329354.0
+
+# HELP mix_surb_creds_rejected number of sends refused because the SURB credential store was at capacity
+# TYPE mix_surb_creds_rejected counter
+mix_surb_creds_rejected_total 0.0
+mix_surb_creds_rejected_created 1797329354.0
+
+# HELP mix_reply_timeouts number of sends whose reply did not arrive within the connection timeout
+# TYPE mix_reply_timeouts counter
+mix_reply_timeouts_total 0.0
+mix_reply_timeouts_created 1797329354.0
+
+# HELP libp2p_rendezvous_register number of advertise requests
+# TYPE libp2p_rendezvous_register counter
+libp2p_rendezvous_register_total 0.0
+libp2p_rendezvous_register_created 1797329354.0
+
+# HELP libp2p_rendezvous_discover number of discovery requests
+# TYPE libp2p_rendezvous_discover counter
+libp2p_rendezvous_discover_total 0.0
+libp2p_rendezvous_discover_created 1797329354.0
+
+# HELP libp2p_rendezvous_registered number of registered peers
+# TYPE libp2p_rendezvous_registered gauge
+libp2p_rendezvous_registered 0.0
+
+# HELP libp2p_rendezvous_namespaces number of registered namespaces
+# TYPE libp2p_rendezvous_namespaces gauge
+libp2p_rendezvous_namespaces 0.0
+
+# HELP kad_messages_sent kad messages sent
+# TYPE kad_messages_sent counter
+
+# HELP kad_messages_received kad messages received
+# TYPE kad_messages_received counter
+
+# HELP kad_message_bytes_sent kad message bytes sent
+# TYPE kad_message_bytes_sent counter
+
+# HELP kad_message_bytes_received kad message bytes received
+# TYPE kad_message_bytes_received counter
+
+# HELP kad_message_duration_ms kad message round trip duration in milliseconds
+# TYPE kad_message_duration_ms histogram
+
+# HELP kad_responses_with_closer_peers responses with closer peers
+# TYPE kad_responses_with_closer_peers counter
+
+# HELP kad_streams_opened outbound RPC streams opened
+# TYPE kad_streams_opened counter
+kad_streams_opened_total 0.0
+kad_streams_opened_created 1797329354.0
+
+# HELP kad_stream_reuses outbound RPCs sent on an already open stream
+# TYPE kad_stream_reuses counter
+kad_stream_reuses_total 0.0
+kad_stream_reuses_created 1797329354.0
+
+# HELP kad_stream_reuse_failures reused outbound streams that failed and were retried on a fresh stream
+# TYPE kad_stream_reuse_failures counter
+kad_stream_reuse_failures_total 0.0
+kad_stream_reuse_failures_created 1797329354.0
+
+# HELP kad_streams_dropped open outbound streams given up because the stream closed under us
+# TYPE kad_streams_dropped counter
+kad_streams_dropped_total 0.0
+kad_streams_dropped_created 1797329354.0
+
+# HELP kad_lookup_followups iterative lookups that entered the k-closest follow-up phase
+# TYPE kad_lookup_followups counter
+kad_lookup_followups_total 0.0
+kad_lookup_followups_created 1797329354.0
+
+# HELP kad_provider_rejections_sent ADD_PROVIDER messages rejected due to a per-key or per-peer limit
+# TYPE kad_provider_rejections_sent counter
+kad_provider_rejections_sent_total 0.0
+kad_provider_rejections_sent_created 1797329354.0
+
+# HELP kad_provider_spillover_rounds ADD_PROVIDER spillover rounds (batch of candidates fully rejected)
+# TYPE kad_provider_spillover_rounds counter
+kad_provider_spillover_rounds_total 0.0
+kad_provider_spillover_rounds_created 1797329354.0
+
+# HELP kad_provider_republish_regions keyspace regions republished, one DHT walk each
+# TYPE kad_provider_republish_regions counter
+kad_provider_republish_regions_total 0.0
+kad_provider_republish_regions_created 1797329354.0
+
+# HELP kad_provider_republish_keys provided keys republished
+# TYPE kad_provider_republish_keys counter
+kad_provider_republish_keys_total 0.0
+kad_provider_republish_keys_created 1797329354.0
+
+# HELP kad_network_size_estimate estimated network size from lookup closest-peer distances
+# TYPE kad_network_size_estimate gauge
+kad_network_size_estimate 0.0
+
+# HELP kad_routing_table_peers total peers in routing table
+# TYPE kad_routing_table_peers gauge
+kad_routing_table_peers 0.0
+
+# HELP kad_routing_table_buckets number of buckets
+# TYPE kad_routing_table_buckets gauge
+kad_routing_table_buckets 0.0
+
+# HELP kad_routing_table_bucket_size peers per bucket
+# TYPE kad_routing_table_bucket_size gauge
+
+# HELP kad_routing_table_insertions peer insertions
+# TYPE kad_routing_table_insertions counter
+kad_routing_table_insertions_total 0.0
+kad_routing_table_insertions_created 1797329354.0
+
+# HELP kad_routing_table_replacements peer replacements
+# TYPE kad_routing_table_replacements counter
+kad_routing_table_replacements_total 0.0
+kad_routing_table_replacements_created 1797329354.0
+
+# HELP kad_routing_table_evictions peer evictions
+# TYPE kad_routing_table_evictions counter
+
+# HELP kad_routing_table_liveness_probes routing-table liveness probes
+# TYPE kad_routing_table_liveness_probes counter
+
+# HELP kad_admission_probes_backed_off admission probes skipped because the peer's last probe failed
+# TYPE kad_admission_probes_backed_off counter
+kad_admission_probes_backed_off_total 0.0
+kad_admission_probes_backed_off_created 1797329354.0
+
+# HELP kad_admission_probes_dropped admission probes skipped because no probe slot was free
+# TYPE kad_admission_probes_dropped counter
+kad_admission_probes_dropped_total 0.0
+kad_admission_probes_dropped_created 1797329354.0
+
+# HELP kad_lookup_undialable_peers lookup shortlist peers dropped for having no address in the peer store
+# TYPE kad_lookup_undialable_peers counter
+kad_lookup_undialable_peers_total 0.0
+kad_lookup_undialable_peers_created 1797329354.0
+
+# HELP kad_routing_table_reseeds re-seed attempts triggered by a peer count below the minimum
+# TYPE kad_routing_table_reseeds counter
+kad_routing_table_reseeds_total 0.0
+kad_routing_table_reseeds_created 1797329354.0
+
+# HELP libp2p_autonatv2_dial_back_refusals_total dial requests refused because no dial back permit was free
+# TYPE libp2p_autonatv2_dial_back_refusals_total counter
+libp2p_autonatv2_dial_back_refusals_total_total 0.0
+libp2p_autonatv2_dial_back_refusals_total_created 1797329354.0
+
+# HELP libp2p_relay_reservations_active active circuit-relay reservations
+# TYPE libp2p_relay_reservations_active gauge
+libp2p_relay_reservations_active 0.0
+
+# HELP libp2p_relay_reservation_attempts circuit-relay reservation attempts
+# TYPE libp2p_relay_reservation_attempts counter
+
+# HELP libp2p_relay_circuits_active active circuit-relay circuits
+# TYPE libp2p_relay_circuits_active gauge
+libp2p_relay_circuits_active 0.0
+
+# HELP libp2p_relay_connections circuit-relay connection attempts
+# TYPE libp2p_relay_connections counter
+
+# HELP libp2p_relay_bytes bytes forwarded by circuit relay
+# TYPE libp2p_relay_bytes counter
+
+# HELP libp2p_autonat_reachability_confidence autonat reachability confidence
+# TYPE libp2p_autonat_reachability_confidence gauge
+libp2p_autonat_reachability_confidence{reachability="NotReachable"} 0.0
+libp2p_autonat_reachability_confidence{reachability="Reachable"} 0.3333333333333333
+
+# HELP logos_delivery_relay_network_bytes total traffic per topic, distinct gross/net and direction
+# TYPE logos_delivery_relay_network_bytes counter
+logos_delivery_relay_network_bytes_total{topic="/waku/2/rs/2/0",type="gross",direction="in"} 17200.0
+logos_delivery_relay_network_bytes_created{topic="/waku/2/rs/2/0",type="gross",direction="in"} 1797329360.0
+logos_delivery_relay_network_bytes_total{topic="/waku/2/rs/2/0",type="net",direction="in"} 15050.0
+logos_delivery_relay_network_bytes_created{topic="/waku/2/rs/2/0",type="net",direction="in"} 1797329360.0
+logos_delivery_relay_network_bytes_total{topic="/waku/2/rs/2/0",type="net",direction="out"} 2150.0
+logos_delivery_relay_network_bytes_created{topic="/waku/2/rs/2/0",type="net",direction="out"} 1797329360.0
+logos_delivery_relay_network_bytes_total{topic="/waku/2/rs/2/1",type="gross",direction="in"} 6368.0
+logos_delivery_relay_network_bytes_created{topic="/waku/2/rs/2/1",type="gross",direction="in"} 1797329368.0
+logos_delivery_relay_network_bytes_total{topic="/waku/2/rs/2/1",type="net",direction="in"} 3184.0
+logos_delivery_relay_network_bytes_created{topic="/waku/2/rs/2/1",type="net",direction="in"} 1797329368.0
+logos_delivery_relay_network_bytes_total{topic="/waku/2/rs/2/2",type="gross",direction="in"} 6984.0
+logos_delivery_relay_network_bytes_created{topic="/waku/2/rs/2/2",type="gross",direction="in"} 1797329360.0
+logos_delivery_relay_network_bytes_total{topic="/waku/2/rs/2/2",type="net",direction="in"} 6006.0
+logos_delivery_relay_network_bytes_created{topic="/waku/2/rs/2/2",type="net",direction="in"} 1797329360.0
+logos_delivery_relay_network_bytes_total{topic="/waku/2/rs/2/3",type="gross",direction="in"} 23033.0
+logos_delivery_relay_network_bytes_created{topic="/waku/2/rs/2/3",type="gross",direction="in"} 1797329363.0
+logos_delivery_relay_network_bytes_total{topic="/waku/2/rs/2/3",type="net",direction="in"} 18485.0
+logos_delivery_relay_network_bytes_created{topic="/waku/2/rs/2/3",type="net",direction="in"} 1797329363.0
+logos_delivery_relay_network_bytes_total{topic="/waku/2/rs/2/5",type="gross",direction="in"} 3080.0
+logos_delivery_relay_network_bytes_created{topic="/waku/2/rs/2/5",type="gross",direction="in"} 1797329365.0
+logos_delivery_relay_network_bytes_total{topic="/waku/2/rs/2/5",type="net",direction="in"} 1848.0
+logos_delivery_relay_network_bytes_created{topic="/waku/2/rs/2/5",type="net",direction="in"} 1797329365.0
+logos_delivery_relay_network_bytes_total{topic="/waku/2/rs/2/5",type="net",direction="out"} 1232.0
+logos_delivery_relay_network_bytes_created{topic="/waku/2/rs/2/5",type="net",direction="out"} 1797329374.0
+
+# HELP logos_delivery_relay_invalid_messages messages that the WakuMessage decoder refuses, per stage
+# TYPE logos_delivery_relay_invalid_messages counter
+
+# HELP logos_delivery_relay_too_large_messages messages encoded above the max message size, per stage
+# TYPE logos_delivery_relay_too_large_messages counter
+
+# HELP logos_delivery_rln_relay_messages messages received from relay peers, per shard id and presence of an RLN proof
+# TYPE logos_delivery_rln_relay_messages counter
+logos_delivery_rln_relay_messages_total{shard="0",has_proof="false"} 14.0
+logos_delivery_rln_relay_messages_created{shard="0",has_proof="false"} 1797329360.0
+logos_delivery_rln_relay_messages_total{shard="1",has_proof="true"} 2.0
+logos_delivery_rln_relay_messages_created{shard="1",has_proof="true"} 1797329368.0
+logos_delivery_rln_relay_messages_total{shard="2",has_proof="true"} 7.0
+logos_delivery_rln_relay_messages_created{shard="2",has_proof="true"} 1797329360.0
+logos_delivery_rln_relay_messages_total{shard="3",has_proof="false"} 15.0
+logos_delivery_rln_relay_messages_created{shard="3",has_proof="false"} 1797329363.0
+logos_delivery_rln_relay_messages_total{shard="3",has_proof="true"} 1.0
+logos_delivery_rln_relay_messages_created{shard="3",has_proof="true"} 1797329384.0
+logos_delivery_rln_relay_messages_total{shard="5",has_proof="true"} 3.0
+logos_delivery_rln_relay_messages_created{shard="5",has_proof="true"} 1797329365.0
+
+# HELP logos_delivery_relay_total_msg_bytes_per_shard total length of messages seen per shard
+# TYPE logos_delivery_relay_total_msg_bytes_per_shard gauge
+logos_delivery_relay_total_msg_bytes_per_shard{shard="/waku/2/rs/2/0"} 16384.0
+logos_delivery_relay_total_msg_bytes_per_shard{shard="/waku/2/rs/2/1"} 2440.0
+logos_delivery_relay_total_msg_bytes_per_shard{shard="/waku/2/rs/2/2"} 3544.0
+logos_delivery_relay_total_msg_bytes_per_shard{shard="/waku/2/rs/2/3"} 17024.0
+logos_delivery_relay_total_msg_bytes_per_shard{shard="/waku/2/rs/2/5"} 1360.0
+
+# HELP logos_delivery_relay_max_msg_bytes_per_shard Maximum length of messages seen per shard
+# TYPE logos_delivery_relay_max_msg_bytes_per_shard gauge
+logos_delivery_relay_max_msg_bytes_per_shard{shard="/waku/2/rs/2/0"} 1024.0
+logos_delivery_relay_max_msg_bytes_per_shard{shard="/waku/2/rs/2/1"} 1368.0
+logos_delivery_relay_max_msg_bytes_per_shard{shard="/waku/2/rs/2/2"} 692.0
+logos_delivery_relay_max_msg_bytes_per_shard{shard="/waku/2/rs/2/3"} 1064.0
+logos_delivery_relay_max_msg_bytes_per_shard{shard="/waku/2/rs/2/5"} 272.0
+
+# HELP logos_delivery_relay_avg_msg_bytes_per_shard Average length of messages seen per shard
+# TYPE logos_delivery_relay_avg_msg_bytes_per_shard gauge
+logos_delivery_relay_avg_msg_bytes_per_shard{shard="/waku/2/rs/2/0"} 1024.0
+logos_delivery_relay_avg_msg_bytes_per_shard{shard="/waku/2/rs/2/1"} 1220.0
+logos_delivery_relay_avg_msg_bytes_per_shard{shard="/waku/2/rs/2/2"} 506.2857142857143
+logos_delivery_relay_avg_msg_bytes_per_shard{shard="/waku/2/rs/2/3"} 1064.0
+logos_delivery_relay_avg_msg_bytes_per_shard{shard="/waku/2/rs/2/5"} 272.0
+
+# HELP presto_server_responses Number of HTTP server responses with specific status
+# TYPE presto_server_responses counter
+
+# HELP presto_server_processed_requests Number of HTTP(s) processed requests
+# TYPE presto_server_processed_requests counter
+presto_server_processed_requests_total 0.0
+presto_server_processed_requests_created 1797329354.0
+
+# HELP presto_server_missing_requests Number of HTTP(s) requests to unrecognized API endpoints
+# TYPE presto_server_missing_requests counter
+presto_server_missing_requests_total 0.0
+presto_server_missing_requests_created 1797329354.0
+
+# HELP presto_server_invalid_requests Number of HTTP(s) requests invalid API endpoints
+# TYPE presto_server_invalid_requests counter
+presto_server_invalid_requests_total 0.0
+presto_server_invalid_requests_created 1797329354.0
+
+# HELP presto_server_prepare_responses Number of prepared responses
+# TYPE presto_server_prepare_responses counter
+
+# HELP presto_server_prepare_response_duration_seconds Total time taken to prepare responses
+# TYPE presto_server_prepare_response_duration_seconds counter
+
+# HELP mix_rln_metadata_publication_failures Metadata batch publishes that failed
+# TYPE mix_rln_metadata_publication_failures counter
+
+# HELP mix_rln_metadata_batch_entries Entries in a published coordination batch
+# TYPE mix_rln_metadata_batch_entries histogram
+mix_rln_metadata_batch_entries_sum 0.0
+mix_rln_metadata_batch_entries_count 0.0
+mix_rln_metadata_batch_entries_created 1797329354.0
+mix_rln_metadata_batch_entries_bucket{le="1.0"} 0.0
+mix_rln_metadata_batch_entries_bucket{le="2.0"} 0.0
+mix_rln_metadata_batch_entries_bucket{le="5.0"} 0.0
+mix_rln_metadata_batch_entries_bucket{le="10.0"} 0.0
+mix_rln_metadata_batch_entries_bucket{le="25.0"} 0.0
+mix_rln_metadata_batch_entries_bucket{le="50.0"} 0.0
+mix_rln_metadata_batch_entries_bucket{le="100.0"} 0.0
+mix_rln_metadata_batch_entries_bucket{le="200.0"} 0.0
+mix_rln_metadata_batch_entries_bucket{le="500.0"} 0.0
+mix_rln_metadata_batch_entries_bucket{le="+Inf"} 0.0
+
+# HELP mix_rln_metadata_entries_skipped Coordination entries not applied
+# TYPE mix_rln_metadata_entries_skipped counter
+
+# HELP mix_rln_metadata_conflicts Received entries whose nullifier was already logged with different shares
+# TYPE mix_rln_metadata_conflicts counter
+mix_rln_metadata_conflicts_total 0.0
+mix_rln_metadata_conflicts_created 1797329354.0
+
+# HELP mix_rln_module_proof_seconds Module proof call latency including transport and backend queueing
+# TYPE mix_rln_module_proof_seconds histogram
+
+# HELP logos_delivery_archive_messages number of historical messages
+# TYPE logos_delivery_archive_messages gauge
+
+# HELP logos_delivery_archive_messages_per_shard number of historical messages per shard 
+# TYPE logos_delivery_archive_messages_per_shard gauge
+
+# HELP logos_delivery_archive_errors number of store protocol errors
+# TYPE logos_delivery_archive_errors counter
+
+# HELP logos_delivery_archive_inserts number of messages written to the archive
+# TYPE logos_delivery_archive_inserts counter
+
+# HELP logos_delivery_archive_duplicates number of messages the archive already held and did not write again
+# TYPE logos_delivery_archive_duplicates counter
+
+# HELP logos_delivery_archive_insert_duration_seconds message insertion duration
+# TYPE logos_delivery_archive_insert_duration_seconds histogram
+logos_delivery_archive_insert_duration_seconds_sum 0.0
+logos_delivery_archive_insert_duration_seconds_count 0.0
+logos_delivery_archive_insert_duration_seconds_created 1797329354.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="0.005"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="0.01"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="0.025"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="0.05"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="0.075"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="0.1"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="0.25"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="0.5"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="0.75"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="1.0"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="2.5"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="5.0"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="7.5"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="10.0"} 0.0
+logos_delivery_archive_insert_duration_seconds_bucket{le="+Inf"} 0.0
+
+# HELP logos_delivery_archive_query_duration_seconds history query duration
+# TYPE logos_delivery_archive_query_duration_seconds histogram
+logos_delivery_archive_query_duration_seconds_sum 0.0
+logos_delivery_archive_query_duration_seconds_count 0.0
+logos_delivery_archive_query_duration_seconds_created 1797329354.0
+logos_delivery_archive_query_duration_seconds_bucket{le="0.005"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="0.01"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="0.025"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="0.05"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="0.075"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="0.1"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="0.25"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="0.5"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="0.75"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="1.0"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="2.5"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="5.0"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="7.5"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="10.0"} 0.0
+logos_delivery_archive_query_duration_seconds_bucket{le="+Inf"} 0.0
+
+# HELP logos_delivery_peers_dials Number of peer dials
+# TYPE logos_delivery_peers_dials counter
+logos_delivery_peers_dials_total{outcome="successful"} 10.0
+logos_delivery_peers_dials_created{outcome="successful"} 1797329358.0
+logos_delivery_peers_dials_total{outcome="timed_out"} 4.0
+logos_delivery_peers_dials_created{outcome="timed_out"} 1797329384.0
+
+# HELP logos_delivery_node_conns_initiated Number of connections initiated
+# TYPE logos_delivery_node_conns_initiated counter
+logos_delivery_node_conns_initiated_total{source="api"} 10.0
+logos_delivery_node_conns_initiated_created{source="api"} 1797329358.0
+
+# HELP logos_delivery_peers_errors Number of peer manager errors
+# TYPE logos_delivery_peers_errors counter
+
+# HELP logos_delivery_connected_peers Number of physical connections per direction and protocol
+# TYPE logos_delivery_connected_peers gauge
+logos_delivery_connected_peers{direction="In",protocol="/vac/waku/filter-push/2.0.0-beta1"} 0.0
+logos_delivery_connected_peers{direction="In",protocol="/vac/waku/filter-subscribe/2.0.0-beta1"} 0.0
+logos_delivery_connected_peers{direction="In",protocol="/vac/waku/lightpush/2.0.0-beta1"} 0.0
+logos_delivery_connected_peers{direction="In",protocol="/vac/waku/lightpush/3.0.0"} 0.0
+logos_delivery_connected_peers{direction="In",protocol="/vac/waku/metadata/1.0.0"} 0.0
+logos_delivery_connected_peers{direction="In",protocol="/vac/waku/peer-exchange/2.0.0-alpha1"} 0.0
+logos_delivery_connected_peers{direction="In",protocol="/vac/waku/relay/2.0.0"} 0.0
+logos_delivery_connected_peers{direction="In",protocol="/vac/waku/store-query/3.0.0"} 0.0
+logos_delivery_connected_peers{direction="Out",protocol="/vac/waku/filter-push/2.0.0-beta1"} 0.0
+logos_delivery_connected_peers{direction="Out",protocol="/vac/waku/filter-subscribe/2.0.0-beta1"} 0.0
+logos_delivery_connected_peers{direction="Out",protocol="/vac/waku/lightpush/2.0.0-beta1"} 0.0
+logos_delivery_connected_peers{direction="Out",protocol="/vac/waku/lightpush/3.0.0"} 0.0
+logos_delivery_connected_peers{direction="Out",protocol="/vac/waku/metadata/1.0.0"} 1.0
+logos_delivery_connected_peers{direction="Out",protocol="/vac/waku/peer-exchange/2.0.0-alpha1"} 0.0
+logos_delivery_connected_peers{direction="Out",protocol="/vac/waku/relay/2.0.0"} 6.0
+logos_delivery_connected_peers{direction="Out",protocol="/vac/waku/store-query/3.0.0"} 0.0
+
+# HELP logos_delivery_connected_peers_per_shard Number of physical connections per shard
+# TYPE logos_delivery_connected_peers_per_shard gauge
+logos_delivery_connected_peers_per_shard{shard="2"} 6.0
+
+# HELP logos_delivery_connected_peers_per_agent Number of physical connections per agent
+# TYPE logos_delivery_connected_peers_per_agent gauge
+logos_delivery_connected_peers_per_agent{agent="logos-delivery"} 6.0
+
+# HELP logos_delivery_streams_peers Number of streams per direction and protocol
+# TYPE logos_delivery_streams_peers gauge
+logos_delivery_streams_peers{direction="In",protocol="/vac/waku/filter-push/2.0.0-beta1"} 0.0
+logos_delivery_streams_peers{direction="In",protocol="/vac/waku/filter-subscribe/2.0.0-beta1"} 0.0
+logos_delivery_streams_peers{direction="In",protocol="/vac/waku/lightpush/2.0.0-beta1"} 0.0
+logos_delivery_streams_peers{direction="In",protocol="/vac/waku/lightpush/3.0.0"} 0.0
+logos_delivery_streams_peers{direction="In",protocol="/vac/waku/metadata/1.0.0"} 1.0
+logos_delivery_streams_peers{direction="In",protocol="/vac/waku/peer-exchange/2.0.0-alpha1"} 0.0
+logos_delivery_streams_peers{direction="In",protocol="/vac/waku/relay/2.0.0"} 6.0
+logos_delivery_streams_peers{direction="In",protocol="/vac/waku/store-query/3.0.0"} 0.0
+logos_delivery_streams_peers{direction="Out",protocol="/vac/waku/filter-push/2.0.0-beta1"} 0.0
+logos_delivery_streams_peers{direction="Out",protocol="/vac/waku/filter-subscribe/2.0.0-beta1"} 0.0
+logos_delivery_streams_peers{direction="Out",protocol="/vac/waku/lightpush/2.0.0-beta1"} 0.0
+logos_delivery_streams_peers{direction="Out",protocol="/vac/waku/lightpush/3.0.0"} 0.0
+logos_delivery_streams_peers{direction="Out",protocol="/vac/waku/metadata/1.0.0"} 0.0
+logos_delivery_streams_peers{direction="Out",protocol="/vac/waku/peer-exchange/2.0.0-alpha1"} 0.0
+logos_delivery_streams_peers{direction="Out",protocol="/vac/waku/relay/2.0.0"} 6.0
+logos_delivery_streams_peers{direction="Out",protocol="/vac/waku/store-query/3.0.0"} 0.0
+
+# HELP logos_delivery_peer_store_size Number of peers managed by the peer store
+# TYPE logos_delivery_peer_store_size gauge
+logos_delivery_peer_store_size 14.0
+
+# HELP logos_delivery_service_peers Number of service peers per protocol
+# TYPE logos_delivery_service_peers gauge
+
+# HELP logos_delivery_total_unique_peers total number of unique peers
+# TYPE logos_delivery_total_unique_peers gauge
+logos_delivery_total_unique_peers 8.0
+
+# HELP logos_delivery_store_errors number of store protocol errors
+# TYPE logos_delivery_store_errors counter
+
+# HELP logos_delivery_store_queries number of store queries received
+# TYPE logos_delivery_store_queries counter
+logos_delivery_store_queries_total 0.0
+logos_delivery_store_queries_created 1797329354.0
+
+# HELP logos_delivery_store_time_seconds Time in seconds spent by each store phase
+# TYPE logos_delivery_store_time_seconds gauge
+
+# HELP logos_delivery_store_fleet_msg_size_bytes Total size of messages stored by fleet store nodes per shard
+# TYPE logos_delivery_store_fleet_msg_size_bytes gauge
+
+# HELP logos_delivery_store_fleet_msg_count Number of messages stored by fleet store nodes per shard
+# TYPE logos_delivery_store_fleet_msg_count gauge
+
+# HELP logos_delivery_service_requests_limit Applied rate limit of non-relay service
+# TYPE logos_delivery_service_requests_limit gauge
+logos_delivery_service_requests_limit{service="/vac/waku/filter-subscribe/2.0.0-beta1"} 100.0
+logos_delivery_service_requests_limit{service="/vac/waku/lightpush/2.0.0-beta1"} 5.0
+logos_delivery_service_requests_limit{service="/vac/waku/lightpush/3.0.0"} 5.0
+logos_delivery_service_requests_limit{service="/vac/waku/peer-exchange/2.0.0-alpha1"} 5.0
+
+# HELP logos_delivery_service_requests number of non-relay service requests received
+# TYPE logos_delivery_service_requests counter
+
+# HELP logos_delivery_service_network_bytes total incoming traffic of specific waku services
+# TYPE logos_delivery_service_network_bytes counter
+
+# HELP logos_delivery_service_request_handling_duration_seconds duration of non-relay service handling
+# TYPE logos_delivery_service_request_handling_duration_seconds histogram
+
+# HELP logos_delivery_reconciliation_roundtrips the nubmer of roundtrips for each reconciliation
+# TYPE logos_delivery_reconciliation_roundtrips histogram
+logos_delivery_reconciliation_roundtrips_sum 0.0
+logos_delivery_reconciliation_roundtrips_count 0.0
+logos_delivery_reconciliation_roundtrips_created 1797329354.0
+logos_delivery_reconciliation_roundtrips_bucket{le="1.0"} 0.0
+logos_delivery_reconciliation_roundtrips_bucket{le="2.0"} 0.0
+logos_delivery_reconciliation_roundtrips_bucket{le="3.0"} 0.0
+logos_delivery_reconciliation_roundtrips_bucket{le="5.0"} 0.0
+logos_delivery_reconciliation_roundtrips_bucket{le="8.0"} 0.0
+logos_delivery_reconciliation_roundtrips_bucket{le="13.0"} 0.0
+logos_delivery_reconciliation_roundtrips_bucket{le="+Inf"} 0.0
+
+# HELP logos_delivery_reconciliation_differences the nubmer of differences for each reconciliation
+# TYPE logos_delivery_reconciliation_differences histogram
+logos_delivery_reconciliation_differences_sum 0.0
+logos_delivery_reconciliation_differences_count 0.0
+logos_delivery_reconciliation_differences_created 1797329354.0
+logos_delivery_reconciliation_differences_bucket{le="0.0"} 0.0
+logos_delivery_reconciliation_differences_bucket{le="10.0"} 0.0
+logos_delivery_reconciliation_differences_bucket{le="50.0"} 0.0
+logos_delivery_reconciliation_differences_bucket{le="100.0"} 0.0
+logos_delivery_reconciliation_differences_bucket{le="500.0"} 0.0
+logos_delivery_reconciliation_differences_bucket{le="1000.0"} 0.0
+logos_delivery_reconciliation_differences_bucket{le="5000.0"} 0.0
+logos_delivery_reconciliation_differences_bucket{le="+Inf"} 0.0
+
+# HELP logos_delivery_total_bytes_exchanged the number of bytes sent and received by the protocols
+# TYPE logos_delivery_total_bytes_exchanged counter
+
+# HELP logos_delivery_total_transfer_messages_exchanged the number of messages sent and received by the transfer protocol
+# TYPE logos_delivery_total_transfer_messages_exchanged counter
+
+# HELP logos_delivery_transfer_receive_failures the number of transfer messages the node refused, failed to read or failed to decode
+# TYPE logos_delivery_transfer_receive_failures counter
+
+# HELP logos_delivery_total_messages_cached the number of messages cached by the node after prunning
+# TYPE logos_delivery_total_messages_cached gauge
+logos_delivery_total_messages_cached 0.0
+
+# HELP logos_delivery_reconciliation_failures the number of store sync sessions that ended without a sync, by reason
+# TYPE logos_delivery_reconciliation_failures counter
+
+# HELP logos_delivery_filter_errors number of filter protocol errors
+# TYPE logos_delivery_filter_errors counter
+
+# HELP logos_delivery_filter_requests number of filter subscribe requests received
+# TYPE logos_delivery_filter_requests counter
+
+# HELP logos_delivery_filter_subscriptions number of subscribed filter clients
+# TYPE logos_delivery_filter_subscriptions gauge
+logos_delivery_filter_subscriptions 0.0
+
+# HELP logos_delivery_filter_request_duration_seconds duration of filter subscribe requests
+# TYPE logos_delivery_filter_request_duration_seconds histogram
+
+# HELP logos_delivery_filter_handle_message_duration_seconds duration to push message to filter subscribers
+# TYPE logos_delivery_filter_handle_message_duration_seconds histogram
+logos_delivery_filter_handle_message_duration_seconds_sum 0.0
+logos_delivery_filter_handle_message_duration_seconds_count 0.0
+logos_delivery_filter_handle_message_duration_seconds_created 1797329354.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="0.005"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="0.01"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="0.025"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="0.05"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="0.075"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="0.1"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="0.25"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="0.5"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="0.75"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="1.0"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="2.5"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="5.0"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="7.5"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="10.0"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="15.0"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="20.0"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="30.0"} 0.0
+logos_delivery_filter_handle_message_duration_seconds_bucket{le="+Inf"} 0.0
+
+# HELP logos_delivery_rendezvous_peer_found total number of peers found via rendezvous
+# TYPE logos_delivery_rendezvous_peer_found counter
+logos_delivery_rendezvous_peer_found_total 0.0
+logos_delivery_rendezvous_peer_found_created 1797329354.0
+
+# HELP logos_delivery_lightpush_errors number of lightpush protocol errors
+# TYPE logos_delivery_lightpush_errors counter
+
+# HELP logos_delivery_lightpush_messages number of lightpush messages received
+# TYPE logos_delivery_lightpush_messages counter
+
+# HELP logos_delivery_lightpush_v3_errors number of lightpush protocol errors
+# TYPE logos_delivery_lightpush_v3_errors counter
+
+# HELP logos_delivery_lightpush_v3_messages number of lightpush messages received
+# TYPE logos_delivery_lightpush_v3_messages counter
+
+# HELP discovery_session_lru_cache_hits Session LRU cache hits
+# TYPE discovery_session_lru_cache_hits counter
+discovery_session_lru_cache_hits_total 0.0
+discovery_session_lru_cache_hits_created 1797329354.0
+
+# HELP discovery_session_lru_cache_misses Session LRU cache misses
+# TYPE discovery_session_lru_cache_misses counter
+discovery_session_lru_cache_misses_total 0.0
+discovery_session_lru_cache_misses_created 1797329354.0
+
+# HELP discovery_session_decrypt_failures Session decrypt failures
+# TYPE discovery_session_decrypt_failures counter
+discovery_session_decrypt_failures_total 0.0
+discovery_session_decrypt_failures_created 1797329354.0
+
+# HELP routing_table_nodes Discovery routing table nodes
+# TYPE routing_table_nodes gauge
+
+# HELP discv5_network_bytes discv5 traffic
+# TYPE discv5_network_bytes counter
+
+# HELP discovery_message_requests_outgoing Discovery protocol outgoing message requests
+# TYPE discovery_message_requests_outgoing counter
+
+# HELP discovery_message_requests_incoming Discovery protocol incoming message requests
+# TYPE discovery_message_requests_incoming counter
+
+# HELP discovery_unsolicited_messages Discovery protocol unsolicited or timed-out messages
+# TYPE discovery_unsolicited_messages counter
+discovery_unsolicited_messages_total 0.0
+discovery_unsolicited_messages_created 1797329354.0
+
+# HELP discovery_enr_auto_update Amount of discovery IP:port address ENR auto updates
+# TYPE discovery_enr_auto_update counter
+discovery_enr_auto_update_total 0.0
+discovery_enr_auto_update_created 1797329354.0
+
+# HELP logos_delivery_discv5_errors number of waku discv5 errors
+# TYPE logos_delivery_discv5_errors counter
+
+# HELP logos_delivery_px_peers_received_unknown number of previously unknown ENRs received via peer exchange
+# TYPE logos_delivery_px_peers_received_unknown gauge
+logos_delivery_px_peers_received_unknown 0.0
+
+# HELP logos_delivery_px_errors number of peer exchange errors
+# TYPE logos_delivery_px_errors counter
+
+# HELP logos_delivery_px_peers_sent number of ENRs sent to peer exchange requesters
+# TYPE logos_delivery_px_peers_sent counter
+logos_delivery_px_peers_sent_total 0.0
+logos_delivery_px_peers_sent_created 1797329354.0
+
+# HELP logos_delivery_px_peers_received_total number of ENRs received via peer exchange
+# TYPE logos_delivery_px_peers_received_total gauge
+logos_delivery_px_peers_received_total 0.0
+
+# HELP logos_delivery_px_client_errors number of peer exchange errors
+# TYPE logos_delivery_px_client_errors counter
+
+# HELP logos_delivery_rln_messages_total number of messages seen by the rln relay
+# TYPE logos_delivery_rln_messages_total counter
+logos_delivery_rln_messages_total_total 0.0
+logos_delivery_rln_messages_total_created 1797329354.0
+
+# HELP logos_delivery_rln_spam_messages_total number of spam messages detected
+# TYPE logos_delivery_rln_spam_messages_total counter
+logos_delivery_rln_spam_messages_total_total 0.0
+logos_delivery_rln_spam_messages_total_created 1797329354.0
+
+# HELP logos_delivery_rln_invalid_messages_total number of invalid messages detected
+# TYPE logos_delivery_rln_invalid_messages_total counter
+
+# HELP logos_delivery_rln_valid_messages_total number of messages with a valid proof, per shard id
+# TYPE logos_delivery_rln_valid_messages_total counter
+
+# HELP logos_delivery_rln_errors_total number of errors detected while operating the rln relay
+# TYPE logos_delivery_rln_errors_total counter
+
+# HELP logos_delivery_rln_number_registered_memberships number of registered and active rln memberships
+# TYPE logos_delivery_rln_number_registered_memberships gauge
+logos_delivery_rln_number_registered_memberships 0.0
+
+# HELP logos_delivery_rln_proof_verification_duration_seconds time taken to verify a proof
+# TYPE logos_delivery_rln_proof_verification_duration_seconds histogram
+logos_delivery_rln_proof_verification_duration_seconds_sum 0.0
+logos_delivery_rln_proof_verification_duration_seconds_count 0.0
+logos_delivery_rln_proof_verification_duration_seconds_created 1797329354.0
+logos_delivery_rln_proof_verification_duration_seconds_bucket{le="0.001"} 0.0
+logos_delivery_rln_proof_verification_duration_seconds_bucket{le="0.005"} 0.0
+logos_delivery_rln_proof_verification_duration_seconds_bucket{le="0.01"} 0.0
+logos_delivery_rln_proof_verification_duration_seconds_bucket{le="0.05"} 0.0
+logos_delivery_rln_proof_verification_duration_seconds_bucket{le="0.1"} 0.0
+logos_delivery_rln_proof_verification_duration_seconds_bucket{le="0.5"} 0.0
+logos_delivery_rln_proof_verification_duration_seconds_bucket{le="1.0"} 0.0
+logos_delivery_rln_proof_verification_duration_seconds_bucket{le="+Inf"} 0.0
+
+# HELP logos_delivery_rln_proof_generation_duration_seconds time taken to generate a proof
+# TYPE logos_delivery_rln_proof_generation_duration_seconds histogram
+logos_delivery_rln_proof_generation_duration_seconds_sum 0.0
+logos_delivery_rln_proof_generation_duration_seconds_count 0.0
+logos_delivery_rln_proof_generation_duration_seconds_created 1797329354.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="0.005"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="0.01"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="0.025"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="0.05"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="0.075"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="0.1"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="0.25"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="0.5"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="0.75"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="1.0"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="2.5"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="5.0"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="7.5"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="10.0"} 0.0
+logos_delivery_rln_proof_generation_duration_seconds_bucket{le="+Inf"} 0.0
+
+# HELP logos_delivery_rln_instance_creation_duration_seconds time taken to create an rln instance
+# TYPE logos_delivery_rln_instance_creation_duration_seconds gauge
+logos_delivery_rln_instance_creation_duration_seconds 0.0
+
+# HELP logos_delivery_rln_membership_credentials_import_duration_seconds time taken to import membership credentials
+# TYPE logos_delivery_rln_membership_credentials_import_duration_seconds gauge
+logos_delivery_rln_membership_credentials_import_duration_seconds 0.0
+
+# HELP logos_delivery_rln_remaining_proofs_per_epoch number of proofs remaining to be generated for the current epoch
+# TYPE logos_delivery_rln_remaining_proofs_per_epoch gauge
+logos_delivery_rln_remaining_proofs_per_epoch 0.0
+
+# HELP logos_delivery_rln_total_generated_proofs total number of proofs generated since the node started
+# TYPE logos_delivery_rln_total_generated_proofs gauge
+logos_delivery_rln_total_generated_proofs 0.0
+
+# HELP cd_messages_sent service discovery messages sent
+# TYPE cd_messages_sent counter
+
+# HELP cd_messages_received service discovery messages received
+# TYPE cd_messages_received counter
+
+# HELP cd_message_bytes_sent service discovery message bytes sent
+# TYPE cd_message_bytes_sent counter
+
+# HELP cd_message_bytes_received service discovery message bytes received
+# TYPE cd_message_bytes_received counter
+
+# HELP cd_message_duration_ms service discovery message round trip duration in milliseconds
+# TYPE cd_message_duration_ms histogram
+
+# HELP cd_register_responses registration responses received
+# TYPE cd_register_responses counter
+
+# HELP cd_register_requests registration requests handled
+# TYPE cd_register_requests counter
+
+# HELP cd_lookup_requests service lookup requests initiated
+# TYPE cd_lookup_requests counter
+cd_lookup_requests_total 0.0
+cd_lookup_requests_created 1797329354.0
+
+# HELP cd_lookup_peers_found peers found during service lookup
+# TYPE cd_lookup_peers_found counter
+cd_lookup_peers_found_total 0.0
+cd_lookup_peers_found_created 1797329354.0
+
+# HELP cd_provider_discovery_ms milliseconds between the registration of an interest in a service and the discovery of one of its providers
+# TYPE cd_provider_discovery_ms histogram
+cd_provider_discovery_ms_sum 0.0
+cd_provider_discovery_ms_count 0.0
+cd_provider_discovery_ms_created 1797329354.0
+cd_provider_discovery_ms_bucket{le="50.0"} 0.0
+cd_provider_discovery_ms_bucket{le="100.0"} 0.0
+cd_provider_discovery_ms_bucket{le="250.0"} 0.0
+cd_provider_discovery_ms_bucket{le="500.0"} 0.0
+cd_provider_discovery_ms_bucket{le="1000.0"} 0.0
+cd_provider_discovery_ms_bucket{le="2500.0"} 0.0
+cd_provider_discovery_ms_bucket{le="5000.0"} 0.0
+cd_provider_discovery_ms_bucket{le="10000.0"} 0.0
+cd_provider_discovery_ms_bucket{le="30000.0"} 0.0
+cd_provider_discovery_ms_bucket{le="60000.0"} 0.0
+cd_provider_discovery_ms_bucket{le="120000.0"} 0.0
+cd_provider_discovery_ms_bucket{le="300000.0"} 0.0
+cd_provider_discovery_ms_bucket{le="+Inf"} 0.0
+
+# HELP cd_first_provider_discovery_ms milliseconds between the registration of an interest in a service and the discovery of its first provider
+# TYPE cd_first_provider_discovery_ms histogram
+cd_first_provider_discovery_ms_sum 0.0
+cd_first_provider_discovery_ms_count 0.0
+cd_first_provider_discovery_ms_created 1797329354.0
+cd_first_provider_discovery_ms_bucket{le="50.0"} 0.0
+cd_first_provider_discovery_ms_bucket{le="100.0"} 0.0
+cd_first_provider_discovery_ms_bucket{le="250.0"} 0.0
+cd_first_provider_discovery_ms_bucket{le="500.0"} 0.0
+cd_first_provider_discovery_ms_bucket{le="1000.0"} 0.0
+cd_first_provider_discovery_ms_bucket{le="2500.0"} 0.0
+cd_first_provider_discovery_ms_bucket{le="5000.0"} 0.0
+cd_first_provider_discovery_ms_bucket{le="10000.0"} 0.0
+cd_first_provider_discovery_ms_bucket{le="30000.0"} 0.0
+cd_first_provider_discovery_ms_bucket{le="60000.0"} 0.0
+cd_first_provider_discovery_ms_bucket{le="120000.0"} 0.0
+cd_first_provider_discovery_ms_bucket{le="300000.0"} 0.0
+cd_first_provider_discovery_ms_bucket{le="+Inf"} 0.0
+
+# HELP cd_registrar_cache_ads total advertisements in registrar cache
+# TYPE cd_registrar_cache_ads gauge
+cd_registrar_cache_ads 0.0
+
+# HELP cd_registrar_cache_services number of services in registrar cache
+# TYPE cd_registrar_cache_services gauge
+cd_registrar_cache_services 0.0
+
+# HELP cd_registrar_ads_expired advertisements expired from registrar cache
+# TYPE cd_registrar_ads_expired counter
+cd_registrar_ads_expired_total 0.0
+cd_registrar_ads_expired_created 1797329354.0
+
+# HELP cd_service_tables_count number of service routing tables
+# TYPE cd_service_tables_count gauge
+cd_service_tables_count 0.0
+
+# HELP cd_service_table_peers total peers across all service tables
+# TYPE cd_service_table_peers gauge
+cd_service_table_peers 0.0
+
+# HELP cd_service_table_insertions peer insertions into service routing tables
+# TYPE cd_service_table_insertions counter
+cd_service_table_insertions_total 0.0
+cd_service_table_insertions_created 1797329354.0
+
+# HELP cd_iptree_total_ips total IP entries currently tracked in the IP tree (counts repeat inserts of the same address, not distinct addresses)
+# TYPE cd_iptree_total_ips gauge
+cd_iptree_total_ips 0.0
+
+# HELP cd_advertiser_pending_actions pending registration actions in queue
+# TYPE cd_advertiser_pending_actions gauge
+cd_advertiser_pending_actions 0.0
+
+# HELP cd_advertiser_actions_executed registration actions executed
+# TYPE cd_advertiser_actions_executed counter
+cd_advertiser_actions_executed_total 0.0
+cd_advertiser_actions_executed_created 1797329354.0
+
+# HELP cd_advertiser_services_added services added for advertisement
+# TYPE cd_advertiser_services_added counter
+cd_advertiser_services_added_total 0.0
+cd_advertiser_services_added_created 1797329354.0
+
+# HELP cd_advertiser_services_removed services removed from advertisement
+# TYPE cd_advertiser_services_removed counter
+cd_advertiser_services_removed_total 0.0
+cd_advertiser_services_removed_created 1797329354.0
+
+# HELP logos_delivery_version Waku version info (in git describe format)
+# TYPE logos_delivery_version gauge
+logos_delivery_version{version="v0.41.1-g7c4423"} 1.0
+
+# HELP logos_delivery_node_errors number of wakunode errors
+# TYPE logos_delivery_node_errors counter
+
+# HELP logos_delivery_lightpush_peers number of lightpush peers
+# TYPE logos_delivery_lightpush_peers gauge
+logos_delivery_lightpush_peers 0.0
+
+# HELP logos_delivery_filter_peers number of filter peers
+# TYPE logos_delivery_filter_peers gauge
+logos_delivery_filter_peers 0.0
+
+# HELP logos_delivery_store_peers number of store peers
+# TYPE logos_delivery_store_peers gauge
+logos_delivery_store_peers 0.0
+
+# HELP logos_delivery_px_peers number of peers (in the node's peerManager) supporting the peer exchange protocol
+# TYPE logos_delivery_px_peers gauge
+logos_delivery_px_peers 0.0
+
+# HELP logos_delivery_node_messages number of messages received
+# TYPE logos_delivery_node_messages counter
+logos_delivery_node_messages_total{type="relay"} 42.0
+logos_delivery_node_messages_created{type="relay"} 1797329360.0
+
+# HELP logos_delivery_histogram_message_size message size histogram in kB
+# TYPE logos_delivery_histogram_message_size histogram
+logos_delivery_histogram_message_size_sum 38.160000000000004
+logos_delivery_histogram_message_size_count 42.0
+logos_delivery_histogram_message_size_created 1797329354.0
+logos_delivery_histogram_message_size_bucket{le="0.0"} 0.0
+logos_delivery_histogram_message_size_bucket{le="1.0"} 10.0
+logos_delivery_histogram_message_size_bucket{le="3.0"} 42.0
+logos_delivery_histogram_message_size_bucket{le="5.0"} 42.0
+logos_delivery_histogram_message_size_bucket{le="15.0"} 42.0
+logos_delivery_histogram_message_size_bucket{le="50.0"} 42.0
+logos_delivery_histogram_message_size_bucket{le="75.0"} 42.0
+logos_delivery_histogram_message_size_bucket{le="100.0"} 42.0
+logos_delivery_histogram_message_size_bucket{le="125.0"} 42.0
+logos_delivery_histogram_message_size_bucket{le="150.0"} 42.0
+logos_delivery_histogram_message_size_bucket{le="500.0"} 42.0
+logos_delivery_histogram_message_size_bucket{le="700.0"} 42.0
+logos_delivery_histogram_message_size_bucket{le="1000.0"} 42.0
+logos_delivery_histogram_message_size_bucket{le="+Inf"} 42.0
+
+# HELP logos_delivery_mix_bootnode_resolve_failures mix bootstrap entries dropped: a malformed multiaddress, a name with no resolver, a lookup that failed, timed out or answered with nothing, or a name that resolved only to further names
+# TYPE logos_delivery_mix_bootnode_resolve_failures counter
+logos_delivery_mix_bootnode_resolve_failures_total 0.0
+logos_delivery_mix_bootnode_resolve_failures_created 1797329354.0
+
+# HELP logos_delivery_event_loop_load chronos event loop load EWMA by window (1.0 = sustained lag at MaxAcceptedLag)
+# TYPE logos_delivery_event_loop_load gauge
+logos_delivery_event_loop_load{window="15m"} 0.0002
+logos_delivery_event_loop_load{window="1m"} 0.0028
+logos_delivery_event_loop_load{window="5m"} 0.0006
+
+# HELP logos_delivery_event_loop_accumulated_lag_secs chronos event loop total accumulated lag in seconds since node start
+# TYPE logos_delivery_event_loop_accumulated_lag_secs counter
+logos_delivery_event_loop_accumulated_lag_secs_total 0.00201281
+logos_delivery_event_loop_accumulated_lag_secs_created 1797329354.0
+
+# HELP logos_delivery_dnsdisc_discovered number of nodes discovered
+# TYPE logos_delivery_dnsdisc_discovered gauge
+logos_delivery_dnsdisc_discovered 0.0
+
+# HELP logos_delivery_dnsdisc_errors number of waku dnsdisc errors
+# TYPE logos_delivery_dnsdisc_errors counter
+
+# HELP logos_delivery_msg_validator_signed_outcome number of messages for each validation outcome
+# TYPE logos_delivery_msg_validator_signed_outcome counter
+
+# HELP logos_delivery_query_time_secs query time measured in nanoseconds
+# TYPE logos_delivery_query_time_secs gauge
+
+# HELP logos_delivery_query_count number of times a query is being performed
+# TYPE logos_delivery_query_count counter
+
+# HELP logos_delivery_postgres_payload_size_bytes Payload size in bytes of correctly stored messages
+# TYPE logos_delivery_postgres_payload_size_bytes gauge
+logos_delivery_postgres_payload_size_bytes 0.0
+
+# HELP logos_delivery_send_store_validation_timeouts messages propagated but failed without store-node validation within the retry window
+# TYPE logos_delivery_send_store_validation_timeouts counter
+logos_delivery_send_store_validation_timeouts_total 0.0
+logos_delivery_send_store_validation_timeouts_created 1797329354.0
+
+# HELP logos_delivery_send_attempt_failures failed Relay and Lightpush attempts in the send service
+# TYPE logos_delivery_send_attempt_failures counter
+logos_delivery_send_attempt_failures_total{protocol="lightpush"} 0.0
+logos_delivery_send_attempt_failures_created{protocol="lightpush"} 1797329354.0
+logos_delivery_send_attempt_failures_total{protocol="relay"} 0.0
+logos_delivery_send_attempt_failures_created{protocol="relay"} 1797329354.0
+
+# HELP logos_delivery_recv_messages messages delivered to the application, live from the network or history from Store
+# TYPE logos_delivery_recv_messages counter
+logos_delivery_recv_messages_total{source="history"} 0.0
+logos_delivery_recv_messages_created{source="history"} 1797329354.0
+logos_delivery_recv_messages_total{source="live"} 2.0
+logos_delivery_recv_messages_created{source="live"} 1797329354.0
+
+# HELP logos_delivery_recv_message_bytes payload bytes of the messages delivered to the application, by source
+# TYPE logos_delivery_recv_message_bytes counter
+logos_delivery_recv_message_bytes_total{source="history"} 0.0
+logos_delivery_recv_message_bytes_created{source="history"} 1797329354.0
+logos_delivery_recv_message_bytes_total{source="live"} 346.0
+logos_delivery_recv_message_bytes_created{source="live"} 1797329354.0
+
+# HELP logos_delivery_mix_fallbacks Preferred send tasks handed from mix to the plain path, by reason
+# TYPE logos_delivery_mix_fallbacks counter
+logos_delivery_mix_fallbacks_total{reason="MsgSizeExceeded"} 0.0
+logos_delivery_mix_fallbacks_created{reason="MsgSizeExceeded"} 1797329354.0
+logos_delivery_mix_fallbacks_total{reason="NoExit"} 0.0
+logos_delivery_mix_fallbacks_created{reason="NoExit"} 1797329354.0
+logos_delivery_mix_fallbacks_total{reason="NoMembership"} 0.0
+logos_delivery_mix_fallbacks_created{reason="NoMembership"} 1797329354.0
+logos_delivery_mix_fallbacks_total{reason="NodesExcluded"} 0.0
+logos_delivery_mix_fallbacks_created{reason="NodesExcluded"} 1797329354.0
+logos_delivery_mix_fallbacks_total{reason="NotMounted"} 0.0
+logos_delivery_mix_fallbacks_created{reason="NotMounted"} 1797329354.0
+logos_delivery_mix_fallbacks_total{reason="PoolTooSmall"} 0.0
+logos_delivery_mix_fallbacks_created{reason="PoolTooSmall"} 1797329354.0
+logos_delivery_mix_fallbacks_total{reason="SelfHop"} 0.0
+logos_delivery_mix_fallbacks_created{reason="SelfHop"} 1797329354.0
+logos_delivery_mix_fallbacks_total{reason="WindowElapsed"} 0.0
+logos_delivery_mix_fallbacks_created{reason="WindowElapsed"} 1797329354.0
+
+# HELP logos_delivery_mix_send_attempts mix send attempts, by result
+# TYPE logos_delivery_mix_send_attempts counter
+logos_delivery_mix_send_attempts_total{result="400"} 0.0
+logos_delivery_mix_send_attempts_created{result="400"} 1797329354.0
+logos_delivery_mix_send_attempts_total{result="413"} 0.0
+logos_delivery_mix_send_attempts_created{result="413"} 1797329354.0
+logos_delivery_mix_send_attempts_total{result="420"} 0.0
+logos_delivery_mix_send_attempts_created{result="420"} 1797329354.0
+logos_delivery_mix_send_attempts_total{result="421"} 0.0
+logos_delivery_mix_send_attempts_created{result="421"} 1797329354.0
+logos_delivery_mix_send_attempts_total{result="429"} 0.0
+logos_delivery_mix_send_attempts_created{result="429"} 1797329354.0
+logos_delivery_mix_send_attempts_total{result="500"} 0.0
+logos_delivery_mix_send_attempts_created{result="500"} 1797329354.0
+logos_delivery_mix_send_attempts_total{result="503"} 0.0
+logos_delivery_mix_send_attempts_created{result="503"} 1797329354.0
+logos_delivery_mix_send_attempts_total{result="504"} 0.0
+logos_delivery_mix_send_attempts_created{result="504"} 1797329354.0
+logos_delivery_mix_send_attempts_total{result="505"} 0.0
+logos_delivery_mix_send_attempts_created{result="505"} 1797329354.0
+logos_delivery_mix_send_attempts_total{result="Propagated"} 0.0
+logos_delivery_mix_send_attempts_created{result="Propagated"} 1797329354.0
+logos_delivery_mix_send_attempts_total{result="SeenOnNetwork"} 0.0
+logos_delivery_mix_send_attempts_created{result="SeenOnNetwork"} 1797329354.0
+logos_delivery_mix_send_attempts_total{result="other"} 0.0
+logos_delivery_mix_send_attempts_created{result="other"} 1797329354.0
+
+# HELP logos_delivery_mix_send_failures Required send tasks that failed, by the last reason mix could not deliver them
+# TYPE logos_delivery_mix_send_failures counter
+logos_delivery_mix_send_failures_total{reason="400"} 0.0
+logos_delivery_mix_send_failures_created{reason="400"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="413"} 0.0
+logos_delivery_mix_send_failures_created{reason="413"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="420"} 0.0
+logos_delivery_mix_send_failures_created{reason="420"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="421"} 0.0
+logos_delivery_mix_send_failures_created{reason="421"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="429"} 0.0
+logos_delivery_mix_send_failures_created{reason="429"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="500"} 0.0
+logos_delivery_mix_send_failures_created{reason="500"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="503"} 0.0
+logos_delivery_mix_send_failures_created{reason="503"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="504"} 0.0
+logos_delivery_mix_send_failures_created{reason="504"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="505"} 0.0
+logos_delivery_mix_send_failures_created{reason="505"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="MsgSizeExceeded"} 0.0
+logos_delivery_mix_send_failures_created{reason="MsgSizeExceeded"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="NoExit"} 0.0
+logos_delivery_mix_send_failures_created{reason="NoExit"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="NoMembership"} 0.0
+logos_delivery_mix_send_failures_created{reason="NoMembership"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="NodesExcluded"} 0.0
+logos_delivery_mix_send_failures_created{reason="NodesExcluded"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="NotMounted"} 0.0
+logos_delivery_mix_send_failures_created{reason="NotMounted"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="PoolTooSmall"} 0.0
+logos_delivery_mix_send_failures_created{reason="PoolTooSmall"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="SelfHop"} 0.0
+logos_delivery_mix_send_failures_created{reason="SelfHop"} 1797329354.0
+logos_delivery_mix_send_failures_total{reason="other"} 0.0
+logos_delivery_mix_send_failures_created{reason="other"} 1797329354.0
+
+# HELP logos_delivery_segmentation_sets_dropped inbound payloads that will never be reassembled
+# TYPE logos_delivery_segmentation_sets_dropped counter
+
+# HELP logos_delivery_segmentation_segments_discarded inbound segments rejected before reaching a segment set
+# TYPE logos_delivery_segmentation_segments_discarded counter
+
+# HELP logos_delivery_segmentation_payloads_reassembled inbound payloads reassembled from a complete segment set
+# TYPE logos_delivery_segmentation_payloads_reassembled counter
+logos_delivery_segmentation_payloads_reassembled_total 0.0
+logos_delivery_segmentation_payloads_reassembled_created 1797329354.0
+
+# HELP presto_client_response_status_count Number of received client responses with specific status
+# TYPE presto_client_response_status_count gauge
+
+# HELP presto_client_connect_time Time taken to establish connection with remote host
+# TYPE presto_client_connect_time gauge
+
+# HELP presto_client_request_time Time taken to send request to remote host
+# TYPE presto_client_request_time gauge
+
+# HELP presto_client_response_time Time taken to receive response from remote host
+# TYPE presto_client_response_time gauge
+
+# HELP presto_client_dns_resolve_time Time taken to resolve remote hostname
+# TYPE presto_client_dns_resolve_time gauge
+
+# HELP logos_delivery_rest_received_dropped received messages evicted from the messaging REST buffer before a poll took them
+# TYPE logos_delivery_rest_received_dropped counter
+logos_delivery_rest_received_dropped_total 0.0
+logos_delivery_rest_received_dropped_created 1797329354.0
+
+# HELP logos_delivery_rest_send_dropped send statuses evicted from the messaging REST buffer before a poll took them
+# TYPE logos_delivery_rest_send_dropped counter
+logos_delivery_rest_send_dropped_total 0.0
+logos_delivery_rest_send_dropped_created 1797329354.0
+

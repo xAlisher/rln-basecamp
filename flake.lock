@@ -1630,16 +1630,16 @@
         "rln_module": "rln_module"
       },
       "locked": {
-        "lastModified": 1796087236,
-        "narHash": "sha256-Yj1lYS2bVM4Dc6OzzOeEoA6UoH6Q9kRhwal5bX2RXTE=",
+        "lastModified": 1797246732,
+        "narHash": "sha256-1b6v0epaAaQ2me13GVp03ErcgN7H2p6CiM/YbcgjuJA=",
         "owner": "logos-co",
         "repo": "logos-delivery-module",
-        "rev": "acfe1027050fd5eb9e6283daec77ba41634a5473",
+        "rev": "c35b100c7837d4ba4b4b324097fd28bbe70ac2ca",
         "type": "github"
       },
       "original": {
         "owner": "logos-co",
-        "ref": "v0.4.0",
+        "ref": "v0.4.2",
         "repo": "logos-delivery-module",
         "type": "github"
       }
@@ -10672,17 +10672,17 @@
         "zerokit": "zerokit"
       },
       "locked": {
-        "lastModified": 1795827910,
-        "narHash": "sha256-hiWZ1Cs6Lb4C+Umn6+B0jcUAnpX9BeWQlJama//bbSE=",
+        "lastModified": 1797006052,
+        "narHash": "sha256-fAJ1e0NMuWPf1Y/gL57Mzt61S4O37IlVEFwLCFbfOuw=",
         "ref": "refs/heads/master",
-        "rev": "686d3b78084fb567a288378b10297fd31a07de8f",
-        "revCount": 2841,
+        "rev": "7c442339141a5e8b4a058e440812bcec3806b55a",
+        "revCount": 2892,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/logos-messaging/logos-delivery"
       },
       "original": {
-        "rev": "686d3b78084fb567a288378b10297fd31a07de8f",
+        "rev": "7c442339141a5e8b4a058e440812bcec3806b55a",
         "submodules": true,
         "type": "git",
         "url": "https://github.com/logos-messaging/logos-delivery"
