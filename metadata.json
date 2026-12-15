@@ -1,7 +1,7 @@
 {
   "name": "delivery_node_ui",
   "display_name": "Delivery Node",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "ui_qml",
   "category": "messaging",
   "description": "Shows this Basecamp's Logos Messaging (delivery) node: connection, node info, peers and traffic, and its RLN memberships with what to top up when it couldn't get one for free. Read-only.",

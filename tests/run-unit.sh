@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Unit tests for the parsers (src/RlnStatus.*, src/NodeStatus.*), against QtCore only. Builds into $TMPDIR.
+# Then the view's stage track derivation (src/qml/Stages.js) with node, when node is on PATH.
 # Needs a Qt 6 with pkg-config files; without one on PATH it runs itself in a nix shell.
 set -eu
 cd "$(dirname "$0")/.."
@@ -15,3 +16,8 @@ out=${TMPDIR:-/tmp}/node_status_test
 c++ $flags -DFIXTURES="\"$PWD/tests/fixtures\"" \
     tests/node_status_test.cpp src/NodeStatus.cpp $(pkg-config --cflags --libs Qt6Core) -o "$out"
 "$out"
+if command -v node >/dev/null 2>&1; then
+    node tests/stages_test.mjs
+else
+    echo "stages: skipped (no node on PATH)"
+fi

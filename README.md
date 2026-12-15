@@ -1,22 +1,27 @@
 # delivery_node_ui: Delivery Node (branch `feat/delivery-node`)
 
-> **Test build, not released.** A new package (`delivery_node_ui` 0.1.0, "Delivery Node") built from
+> **Test build, not released.** A new package (`delivery_node_ui` 0.1.1, "Delivery Node") built from
 > rln_ui 0.4.8 on this branch; rln_ui itself stays as released on `master`. Needs Basecamp 0.4.x.
 
-One read-only page about this Basecamp's Logos Messaging node:
+One read-only page about this Basecamp's Logos Messaging node, laid out like the Blockchain app's Node tab:
 
-- **Node**: is there a node, and its connection status as `delivery_module.getConnectionStatus()` reports
-  it (updated between checks by the `connectionStateChanged` event), plus the RLN state line from
-  `rlnState()`.
+- **Stage track** (top): Started (busy: Starting) → RLN membership → Membership active, with a headline and
+  sub-line. Derived in `src/qml/Stages.js` (tested by `tests/stages_test.mjs`) from what the backend reads:
+  the node (`getConnectionStatus`, `IsRunning`), `rlnState()` (`Initializing` = Starting) and the two
+  membership rows. "Membership active" needs at least one active membership; anything unreadable leaves
+  the next stage on "Checking".
+- **RLN memberships**: a tile per registry (Messaging, Mix) with a coloured status (active green, in
+  progress or needs funds amber, failed red, the rest grey), its details and the top-up steps under it.
+- **Connection**: as `delivery_module.getConnectionStatus()` reports it (updated between checks by the
+  `connectionStateChanged` event), as the first tile of Peers and traffic.
 - **Peers and traffic**: read from the node's own metrics (`collectOpenMetricsText()`): connected peers
   (`libp2p_peers`), relay peers (`logos_delivery_connected_peers`, relay protocol), known peers
   (`logos_delivery_peer_store_size`), bytes received and sent (`libp2p_network_bytes_total`), messages
   relayed (`logos_delivery_node_messages_total{type="relay"}`) and delivered to apps
-  (`logos_delivery_recv_messages_total`). A metric the node doesn't report gets no card.
+  (`logos_delivery_recv_messages_total`). A metric the node doesn't report gets no tile.
 - **Node info**: every item `getAvailableNodeInfoIDs()` advertises, read with `getNodeInfo(id)`: version,
   peer ID, listen addresses, ENR, Mix public key, bound ports, store nodes, largest message. Long ids are
   shortened in the middle with a copy action for the whole value.
-- **RLN memberships**: the Messaging and Mix rows with top-up guidance, exactly as rln_ui (below).
 
 It never calls `createNode`, `start`, `stop` or `send`. With no node it says so and keeps checking every
 10 seconds; once another app (Chat, Radio, Feedback) starts the node, the page fills in by itself.

@@ -1,15 +1,22 @@
-// delivery_node_ui: this Basecamp's Logos Messaging (delivery) node — connection, node info, peers and
-// traffic — and its RLN memberships, with what to top up when the node couldn't get one for free.
+// delivery_node_ui: this Basecamp's Logos Messaging (delivery) node — where it stands on its way to an
+// RLN membership, its peers and traffic, its RLN memberships, and its node info.
 //
 // The view holds no logic: the backend (delivery_node_ui_backend, src/DeliveryNodeBackend.*) reads the
-// modules and publishes what they said; this file renders it and asks for a refresh (G4).
+// modules and publishes what they said; this file renders it and asks for a refresh (G4). The stage
+// track's position is a pure function of that data (Stages.js, tested by tests/stages_test.mjs).
 // Read-only: nothing here starts the node, sends or signs.
+//
+// Layout follows the Blockchain app's Node tab: a status hero with the stage track, then tiles in an
+// even grid, then the details full width.
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
 import Logos.Controls
+import Logos.Layouts
 import Logos.Theme
+
+import "Stages.js" as Stages
 
 Rectangle {
     id: root
@@ -35,7 +42,6 @@ Rectangle {
 
     readonly property string windowClass: Theme.windowClass(root.width)
     readonly property bool phone: root.windowClass === "phone"
-    readonly property bool wide: root.windowClass === "desktop"
     readonly property string nodeState: root.node.state ?? ""
     readonly property var conn: root.node.connection ?? ({})
 
@@ -52,6 +58,119 @@ Rectangle {
         }
     }
     Component.onCompleted: root.ready = root.backend !== null && logos.isViewModuleReady("delivery_node_ui")
+
+    QtObject {
+        id: d
+
+        // Where the track stands: {index, busy, failed, phase} (Stages.js).
+        readonly property var stage: Stages.derive(root.nodeState, root.node.rln ? root.node.rln.state : "", root.messagingRow.kind ?? "", root.mixRow.kind ?? "")
+
+        readonly property bool messagingActive: root.messagingRow.kind === "active"
+        readonly property bool mixActive: root.mixRow.kind === "active"
+
+        // The hero's headline per phase: `label` the headline, `sub` the line beside it, `color` the
+        // headline's, `dots` the pulsing ellipsis on transitional ones, `isError` reddens the sub.
+        readonly property var hero: {
+            switch (d.stage.phase) {
+            case "notStarted":
+                return {
+                    label: qsTr("Not started"),
+                    sub: qsTr("The messaging node isn't running yet. It starts when you open an app that sends messages, such as Chat, Radio or Feedback. This page updates by itself."),
+                    color: Theme.palette.textSecondary,
+                    dots: false,
+                    isError: false
+                };
+            case "stopped":
+                return {
+                    label: qsTr("Stopped"),
+                    sub: qsTr("The node was created but is stopped. The app that started it can start it again."),
+                    color: Theme.palette.textSecondary,
+                    dots: false,
+                    isError: false
+                };
+            case "starting":
+                return {
+                    label: qsTr("Starting"),
+                    sub: qsTr("The node answers; its RLN is still coming up."),
+                    color: Theme.palette.warning,
+                    dots: true,
+                    isError: false
+                };
+            case "rlnOff":
+                return {
+                    label: qsTr("RLN off"),
+                    sub: qsTr("The node runs, but its network has no RLN, so it gets no membership."),
+                    color: Theme.palette.textSecondary,
+                    dots: false,
+                    isError: false
+                };
+            case "rlnFailed":
+                return {
+                    label: qsTr("RLN failed"),
+                    sub: root.node.rln ? root.node.rln.text : "",
+                    color: Theme.palette.error,
+                    dots: false,
+                    isError: true
+                };
+            case "needsFunds":
+                return {
+                    label: qsTr("Needs funds"),
+                    sub: qsTr("The node registers a membership itself once its account holds enough. What to send is under RLN memberships."),
+                    color: Theme.palette.warning,
+                    dots: false,
+                    isError: false
+                };
+            case "registering":
+                return {
+                    label: qsTr("Getting a membership"),
+                    sub: qsTr("The node gets one by itself: usually a few minutes, sometimes much longer."),
+                    color: Theme.palette.warning,
+                    dots: true,
+                    isError: false
+                };
+            case "noMembership":
+                return {
+                    label: qsTr("No membership"),
+                    sub: qsTr("The node has none and isn't getting one. See RLN memberships."),
+                    color: Theme.palette.error,
+                    dots: false,
+                    isError: true
+                };
+            case "active":
+                return {
+                    label: qsTr("Membership active"),
+                    sub: d.messagingActive && d.mixActive ? qsTr("Messaging and Mix are active: this Basecamp can send, also through Mix.") : d.messagingActive ? qsTr("Messaging is active: this Basecamp can send.") : qsTr("Mix is active; Messaging isn't yet."),
+                    color: Theme.palette.success,
+                    dots: false,
+                    isError: false
+                };
+            default:
+                return {
+                    label: qsTr("Checking"),
+                    sub: root.nodeState === "unreachable" ? (root.node.detail ?? "") : qsTr("Reading where the node stands."),
+                    color: Theme.palette.textSecondary,
+                    dots: false,
+                    isError: false
+                };
+            }
+        }
+
+        readonly property int headlineSize: root.phone ? Theme.typography.subtitleText : Theme.typography.titleText
+
+        // The track's busy words for the RLN stage, per phase.
+        readonly property string rlnBusyLabel: ({
+                checking: qsTr("Checking…"),
+                rlnOff: qsTr("RLN off"),
+                needsFunds: qsTr("Needs funds"),
+                registering: qsTr("Registering")
+            })[d.stage.phase] ?? ""
+
+        // Columns for the traffic tiles: 4, 2 or 1 across (never 3), from the width the grid gets.
+        function evenColumns(width, cell, spacing) {
+            const fit = Math.floor((width + spacing) / (cell + spacing));
+            return fit >= 4 ? 4 : fit >= 2 ? 2 : 1;
+        }
+    }
 
     LogosStateView {
         objectName: "dnLoading"
@@ -72,7 +191,7 @@ Rectangle {
         ColumnLayout {
             id: page
             readonly property real margin: Theme.pageMargin(root.width)
-            width: Math.min(scroll.availableWidth - 2 * margin, 1200)
+            width: Math.min(scroll.availableWidth - 2 * margin, Theme.layouts.cardGrid.maximumWidth)
             x: (scroll.availableWidth - width) / 2
             spacing: Theme.spacing.large
 
@@ -130,191 +249,293 @@ Rectangle {
                 }
             }
 
-            LogosText {
-                objectName: "dnCheckedAt"
+            // ---- Status hero: headline + stage track (the Blockchain app's Node tab) ----
+            LogosFrame {
+                objectName: "dnHero"
                 Layout.fillWidth: true
-                visible: root.checkedAtMs > 0
-                text: qsTr("Checked at %1. Checks again every 10 seconds.").arg(Qt.formatTime(new Date(root.checkedAtMs), "hh:mm:ss"))
+                padding: Theme.spacing.medium
+                backgroundColor: Theme.palette.surfaceRaised
+                borderColor: "transparent"
+                radius: Theme.spacing.radiusLarge
+
+                contentItem: ColumnLayout {
+                    spacing: Theme.spacing.small
+
+                    // The sub-line moves under the headline when it would leave the headline less
+                    // than half the row.
+                    LogosItemLayout {
+                        id: heroLine
+                        Layout.fillWidth: true
+                        minimumContentWidth: width / 2
+
+                        RowLayout {
+                            spacing: 0
+
+                            LogosText {
+                                objectName: "dnHeadline"
+                                Layout.fillWidth: true
+                                Layout.maximumWidth: Math.ceil(implicitWidth)
+                                text: d.hero.label
+                                color: d.hero.color
+                                // A phone-wide hero holds about a dozen title-size letters; the longer headlines would elide.
+                                font.pixelSize: d.headlineSize
+                                font.weight: Theme.typography.weightBold
+                                elide: Text.ElideRight
+                            }
+
+                            Row {
+                                visible: d.hero.dots
+                                spacing: 0
+
+                                Repeater {
+                                    model: 3
+
+                                    LogosText {
+                                        id: dot
+
+                                        required property int index
+
+                                        text: "."
+                                        color: d.hero.color
+                                        font.pixelSize: d.headlineSize
+                                        font.weight: Theme.typography.weightBold
+
+                                        SequentialAnimation on opacity {
+                                            running: d.hero.dots
+                                            loops: Animation.Infinite
+                                            NumberAnimation {
+                                                to: 0.25
+                                                duration: 0
+                                            }
+                                            PauseAnimation {
+                                                duration: dot.index * 260
+                                            }
+                                            NumberAnimation {
+                                                to: 1.0
+                                                duration: 180
+                                            }
+                                            NumberAnimation {
+                                                to: 0.25
+                                                duration: 180
+                                            }
+                                            PauseAnimation {
+                                                duration: (2 - dot.index) * 260 + 520
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Item {
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        meta: ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing.tiny
+
+                            LogosText {
+                                objectName: "dnCheckedAt"
+                                Layout.alignment: heroLine.wrapped ? Qt.AlignLeft : Qt.AlignRight
+                                visible: root.checkedAtMs > 0
+                                text: qsTr("Checked at %1, every 10 s").arg(Qt.formatTime(new Date(root.checkedAtMs), "hh:mm:ss"))
+                                color: Theme.palette.textSecondary
+                                font.pixelSize: Theme.typography.secondaryText
+                            }
+
+                            LogosText {
+                                objectName: "dnHeroSub"
+                                Layout.fillWidth: true
+                                visible: text.length > 0
+                                text: d.hero.sub
+                                color: d.hero.isError ? Theme.palette.error : Theme.palette.textTertiary
+                                font.pixelSize: Theme.typography.secondaryText
+                                wrapMode: Text.WordWrap
+                                horizontalAlignment: heroLine.wrapped ? Text.AlignLeft : Text.AlignRight
+                            }
+                        }
+                    }
+
+                    LogosStageLane {
+                        objectName: "dnStageLane"
+                        Layout.fillWidth: true
+                        Layout.topMargin: Theme.spacing.medium
+                        currentIndex: d.stage.index
+                        busy: d.stage.busy
+                        failed: d.stage.failed
+                        // "RLN off" is a standing answer, not work in progress: amber, but no pulse.
+                        // 2800 is the lane's own default.
+                        pulseDuration: d.stage.phase === "rlnOff" ? 0 : 2800
+                        stages: [
+                            LogosStage {
+                                label: qsTr("Started")
+                                busyLabel: d.stage.phase === "checking" ? qsTr("Checking…") : qsTr("Starting")
+                            },
+                            LogosStage {
+                                label: qsTr("RLN membership")
+                                busyLabel: d.rlnBusyLabel
+                            },
+                            LogosStage {
+                                label: qsTr("Membership active")
+                            }
+                        ]
+                    }
+                }
+            }
+
+            // ---- RLN memberships: a status tile per registry, its details under it ----
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.spacing.small
+                spacing: Theme.spacing.small
+                SectionTitle {
+                    Layout.fillWidth: false
+                    text: qsTr("RLN memberships")
+                }
+                RlnInfo {
+                    objectName: "rlnInfo"
+                    Layout.alignment: Qt.AlignVCenter
+                }
+                Item {
+                    Layout.fillWidth: true
+                }
+            }
+            LogosText {
+                Layout.fillWidth: true
+                Layout.topMargin: -Theme.spacing.medium
+                text: qsTr("A membership lets this Basecamp send on Logos Messaging. The node gets one for each registry by itself.")
+                color: Theme.palette.textSecondary
+                wrapMode: Text.WordWrap
+            }
+
+            LogosCardGrid {
+                objectName: "dnRlnGrid"
+                Layout.fillWidth: true
+                minimumCellWidth: 260
+                maximumColumns: 2
+
+                Membership {
+                    objectName: "rlnMessagingRow"
+                    name: qsTr("Messaging")
+                    purpose: qsTr("To send messages on Logos Messaging.")
+                    row: root.messagingRow
+                    sharedTopUp: root.shared.totalTokens !== undefined
+                }
+                Membership {
+                    objectName: "rlnMixRow"
+                    name: qsTr("Mix")
+                    purpose: qsTr("To send through Mix, which hides who sent a message.")
+                    row: root.mixRow
+                    sharedTopUp: root.shared.totalTokens !== undefined
+                }
+            }
+
+            // Both rows wait for the same account: say the total once, with the address.
+            LogosFrame {
+                objectName: "rlnSharedTopUp"
+                Layout.fillWidth: true
+                visible: root.shared.totalTokens !== undefined
+                padding: Theme.spacing.large
+                backgroundColor: Theme.palette.surfaceRaised
+                borderColor: Theme.palette.errorBorder
+                radius: Theme.spacing.radiusLarge
+
+                contentItem: ColumnLayout {
+                    spacing: Theme.spacing.small
+                    LogosText {
+                        Layout.fillWidth: true
+                        text: qsTr("Both need funds from the same account")
+                        font.weight: Theme.typography.weightBold
+                        wrapMode: Text.WordWrap
+                    }
+                    TopUpDetails {
+                        Layout.fillWidth: true
+                        amountTokens: root.shared.totalTokens ?? ""
+                        amountLabel: qsTr("Needs to hold in total")
+                        payer: root.shared.payer ?? ""
+                        payerAddress: root.shared.payerAddress ?? ""
+                        balanceTokens: root.shared.balanceTokens ?? ""
+                        hasBalance: root.shared.balanceTokens !== undefined
+                        baseUnits: root.shared.send ?? ""
+                        sendTokens: root.shared.sendTokens ?? ""
+                        initialKey: root.shared.initialKey ?? ""
+                        neverFunded: root.shared.balanceIsZero ?? true
+                    }
+                }
+            }
+
+            // ---- Peers and traffic: only the numbers the node's metrics carry ----
+            SectionTitle {
+                Layout.topMargin: Theme.spacing.small
+                visible: root.nodeState === "running"
+                text: qsTr("Peers and traffic")
+            }
+            LogosCardGrid {
+                id: trafficGrid
+                objectName: "dnTraffic"
+                Layout.fillWidth: true
+                visible: root.nodeState === "running"
+                // Two across even on a phone: these values are short, and eight tiles in one column make
+                // the page a long scroll.
+                minimumCellWidth: root.phone ? Theme.layouts.cardGrid.tileWidthPhone : Theme.layouts.cardGrid.statCardWidth
+                maximumColumns: d.evenColumns(trafficGrid.width, trafficGrid.minimumCellWidth, trafficGrid.spacing)
+
+                // The connection status, word for word as the node gives it, tinted by what it means.
+                LogosStatCard {
+                    objectName: "dnStat.connection"
+                    label: qsTr("Connection")
+                    value: root.conn.label ?? qsTr("Unknown")
+                    valueFontSizeMode: Text.HorizontalFit
+                    valueColor: root.conn.tone === "good" ? Theme.palette.success : root.conn.tone === "warn" ? Theme.palette.warning : root.conn.tone === "bad" ? Theme.palette.error : Theme.palette.textSecondary
+                    caption: qsTr("as the node reports it")
+                }
+                Repeater {
+                    model: root.traffic
+                    delegate: LogosStatCard {
+                        id: statCard
+                        required property var modelData
+                        objectName: "dnStat." + statCard.modelData.id
+                        label: statCard.modelData.label
+                        value: statCard.modelData.value
+                        valueFontSizeMode: Text.HorizontalFit
+                        caption: statCard.modelData.caption ?? ""
+                    }
+                }
+            }
+            LogosText {
+                Layout.fillWidth: true
+                visible: trafficGrid.visible && root.traffic.length > 0
+                text: qsTr("Totals since the node started.")
                 color: Theme.palette.textTertiary
                 font.pixelSize: Theme.typography.secondaryText
                 wrapMode: Text.WordWrap
             }
 
-            // Desktop: node on the left, RLN on the right. Narrower: one column, node first.
-            GridLayout {
+            // ---- Node info, full width ----
+            SectionTitle {
+                Layout.topMargin: Theme.spacing.small
+                visible: root.nodeInfo.length > 0
+                text: qsTr("Node info")
+            }
+            LogosFrame {
+                objectName: "dnInfoCard"
                 Layout.fillWidth: true
-                columns: root.wide ? 2 : 1
-                columnSpacing: Theme.spacing.large
-                rowSpacing: Theme.spacing.large
+                visible: root.nodeInfo.length > 0
+                padding: Theme.spacing.large
+                backgroundColor: Theme.palette.surfaceRaised
+                borderColor: "transparent"
+                radius: Theme.spacing.radiusLarge
 
-                ColumnLayout {
-                    id: nodeColumn
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    Layout.alignment: Qt.AlignTop
-                    spacing: Theme.spacing.large
-
-                    NodeCard {
-                        objectName: "dnNodeCard"
-                        Layout.fillWidth: true
-                    }
-
-                    // Peers and traffic: only the numbers the node's metrics carry.
-                    SectionTitle {
-                        visible: root.traffic.length > 0
-                        text: qsTr("Peers and traffic")
-                    }
-                    GridLayout {
-                        id: trafficGrid
-                        objectName: "dnTraffic"
-                        Layout.fillWidth: true
-                        visible: root.traffic.length > 0
-                        // Stat cards 4 / 2 / 1 across (never 3 + 1), from the width this column gets and a
-                        // minimum card width of 120 (two across still fit a phone-wide column).
-                        columns: nodeColumn.width >= 4 * 150 ? 4 : nodeColumn.width >= 2 * 120 ? 2 : 1
-                        columnSpacing: Theme.spacing.medium
-                        rowSpacing: Theme.spacing.medium
-                        Repeater {
-                            model: root.traffic
-                            delegate: LogosStatCard {
-                                id: statCard
-                                required property var modelData
-                                objectName: "dnStat." + statCard.modelData.id
-                                required property int index
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 1
-                                // The last card of a short row takes the rest of it, so no row ends in a gap.
-                                Layout.columnSpan: statCard.index === root.traffic.length - 1
-                                                   ? trafficGrid.columns - (root.traffic.length - 1) % trafficGrid.columns : 1
-                                label: statCard.modelData.label
-                                value: statCard.modelData.value
-                                caption: statCard.modelData.caption ?? ""
-                            }
-                        }
-                    }
-                    LogosText {
-                        Layout.fillWidth: true
-                        visible: root.traffic.length > 0
-                        text: qsTr("Totals since the node started.")
-                        color: Theme.palette.textTertiary
-                        font.pixelSize: Theme.typography.secondaryText
-                        wrapMode: Text.WordWrap
-                    }
-
-                    SectionTitle {
-                        visible: root.nodeInfo.length > 0
-                        text: qsTr("Node info")
-                    }
-                    Rectangle {
-                        objectName: "dnInfoCard"
-                        Layout.fillWidth: true
-                        visible: root.nodeInfo.length > 0
-                        color: Theme.palette.backgroundSecondary
-                        border.color: Theme.palette.border
-                        border.width: Theme.size.borderWidth
-                        radius: Theme.spacing.radiusLarge
-                        implicitHeight: infoCol.implicitHeight + 2 * Theme.spacing.large
-
-                        ColumnLayout {
-                            id: infoCol
-                            anchors.fill: parent
-                            anchors.margins: Theme.spacing.large
-                            spacing: Theme.spacing.medium
-                            Repeater {
-                                model: root.nodeInfo
-                                delegate: InfoRow {
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    info: modelData
-                                }
-                            }
-                        }
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    Layout.alignment: Qt.AlignTop
-                    spacing: Theme.spacing.large
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Theme.spacing.small
-                        SectionTitle {
-                            Layout.fillWidth: false
-                            text: qsTr("RLN memberships")
-                        }
-                        RlnInfo {
-                            objectName: "rlnInfo"
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-                        Item {
+                contentItem: ColumnLayout {
+                    spacing: Theme.spacing.medium
+                    Repeater {
+                        model: root.nodeInfo
+                        delegate: InfoRow {
+                            required property var modelData
                             Layout.fillWidth: true
+                            info: modelData
                         }
-                    }
-                    LogosText {
-                        Layout.fillWidth: true
-                        Layout.topMargin: -Theme.spacing.medium
-                        text: qsTr("A membership lets this Basecamp send on Logos Messaging. The node gets one for each registry by itself.")
-                        color: Theme.palette.textSecondary
-                        wrapMode: Text.WordWrap
-                    }
-
-                    // Both rows wait for the same account: say the total once, with the address.
-                    Rectangle {
-                        objectName: "rlnSharedTopUp"
-                        Layout.fillWidth: true
-                        visible: root.shared.totalTokens !== undefined
-                        color: Theme.palette.backgroundSecondary
-                        border.color: Theme.palette.errorBorder
-                        border.width: Theme.size.borderWidth
-                        radius: Theme.spacing.radiusLarge
-                        implicitHeight: sharedCol.implicitHeight + 2 * Theme.spacing.large
-
-                        ColumnLayout {
-                            id: sharedCol
-                            anchors.fill: parent
-                            anchors.margins: Theme.spacing.large
-                            spacing: Theme.spacing.small
-                            LogosText {
-                                Layout.fillWidth: true
-                                text: qsTr("Both need funds from the same account")
-                                font.weight: Theme.typography.weightBold
-                                wrapMode: Text.WordWrap
-                            }
-                            TopUpDetails {
-                                Layout.fillWidth: true
-                                amountTokens: root.shared.totalTokens ?? ""
-                                amountLabel: qsTr("Needs to hold in total")
-                                payer: root.shared.payer ?? ""
-                                payerAddress: root.shared.payerAddress ?? ""
-                                balanceTokens: root.shared.balanceTokens ?? ""
-                                hasBalance: root.shared.balanceTokens !== undefined
-                                baseUnits: root.shared.send ?? ""
-                                sendTokens: root.shared.sendTokens ?? ""
-                                initialKey: root.shared.initialKey ?? ""
-                                neverFunded: root.shared.balanceIsZero ?? true
-                            }
-                        }
-                    }
-
-                    StatusRow {
-                        objectName: "rlnMessagingRow"
-                        Layout.fillWidth: true
-                        name: qsTr("Messaging")
-                        purpose: qsTr("To send messages on Logos Messaging.")
-                        row: root.messagingRow
-                        sharedTopUp: root.shared.totalTokens !== undefined
-                    }
-
-                    StatusRow {
-                        objectName: "rlnMixRow"
-                        Layout.fillWidth: true
-                        name: qsTr("Mix")
-                        purpose: qsTr("To send through Mix, which hides who sent a message.")
-                        row: root.mixRow
-                        sharedTopUp: root.shared.totalTokens !== undefined
                     }
                 }
             }
@@ -330,77 +551,6 @@ Rectangle {
         font.pixelSize: Theme.typography.subtitleText
         font.weight: Theme.typography.weightBold
         wrapMode: Text.WordWrap
-    }
-
-    // The node: is there one, is it connected (as the node says), and where its RLN stands.
-    component NodeCard: Rectangle {
-        id: card
-
-        readonly property string tone: root.conn.tone ?? ""
-
-        color: Theme.palette.backgroundSecondary
-        border.color: Theme.palette.border
-        border.width: Theme.size.borderWidth
-        radius: Theme.spacing.radiusLarge
-        implicitHeight: cardCol.implicitHeight + 2 * Theme.spacing.large
-
-        ColumnLayout {
-            id: cardCol
-            anchors.fill: parent
-            anchors.margins: Theme.spacing.large
-            spacing: Theme.spacing.small
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Theme.spacing.small
-                LogosText {
-                    Layout.fillWidth: true
-                    text: qsTr("Node")
-                    font.pixelSize: Theme.typography.subtitleText
-                    font.weight: Theme.typography.weightBold
-                    elide: Text.ElideRight
-                }
-                LogosBadge {
-                    objectName: "dnConnBadge"
-                    text: root.nodeState === "running" ? (root.conn.label ?? qsTr("Unknown"))
-                        : root.nodeState === "noNode" ? qsTr("Not started")
-                        : root.nodeState === "stopped" ? qsTr("Stopped")
-                        : qsTr("Can't check")
-                    color: root.nodeState !== "running" ? Theme.palette.textSecondary
-                        : card.tone === "good" ? Theme.palette.success
-                        : card.tone === "warn" ? Theme.palette.warning
-                        : card.tone === "bad" ? Theme.palette.error
-                        : Theme.palette.textSecondary
-                }
-            }
-            LogosText {
-                objectName: "dnNodeState"
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                color: Theme.palette.textSecondary
-                text: root.nodeState === "running" ? qsTr("Running. Connection: %1, as the node reports it.").arg(root.conn.label ?? qsTr("unknown"))
-                    : root.nodeState === "noNode" ? qsTr("The messaging node isn't running yet. It starts when you open an app that sends messages, such as Chat, Radio or Feedback. This page updates by itself.")
-                    : root.nodeState === "stopped" ? qsTr("The node was created but is stopped. The app that started it can start it again.")
-                    : (root.node.detail ?? "")
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                visible: root.node.rln !== undefined
-                spacing: Theme.spacing.small
-                LogosText {
-                    text: qsTr("RLN")
-                    color: Theme.palette.textTertiary
-                    font.weight: Theme.typography.weightBold
-                }
-                LogosText {
-                    objectName: "dnRlnLine"
-                    Layout.fillWidth: true
-                    text: root.node.rln ? root.node.rln.text : ""
-                    color: Theme.palette.textSecondary
-                    wrapMode: Text.WordWrap
-                }
-            }
-        }
     }
 
     // One node info item: its label, then each value. Long ids show shortened, with a copy action that
@@ -477,119 +627,126 @@ Rectangle {
         }
     }
 
-    // One registry: name, badge, what it means, and for a top-up the account and amount.
-    component StatusRow: Rectangle {
-        id: statusRow
+    // One registry: a status tile (coloured like the Blockchain app's Blend tile), then what it means
+    // and, for a top-up, the steps. The tile and its details share a column so both registries line up.
+    component Membership: ColumnLayout {
+        id: membership
 
         property string name
         property string purpose
         property var row: ({})
         property bool sharedTopUp: false
 
-        readonly property string kind: statusRow.row.kind ?? ""
-        readonly property bool topUp: statusRow.kind === "topup"
+        readonly property string kind: membership.row.kind ?? ""
+        readonly property bool topUp: membership.kind === "topup"
+        readonly property string title: membership.row.title ?? ""
+        // The status word on the tile.
+        readonly property string status: ({
+                active: qsTr("Active"),
+                automatic: qsTr("In progress"),
+                topup: qsTr("Needs funds"),
+                refused: membership.title === "Registration failed" ? qsTr("Failed") : membership.title,
+                checking: qsTr("Checking"),
+                waiting: qsTr("Waiting")
+            })[membership.kind] ?? (membership.title.length > 0 ? membership.title : qsTr("Unknown"))
 
-        color: Theme.palette.backgroundSecondary
-        border.color: Theme.palette.border
-        border.width: Theme.size.borderWidth
-        radius: Theme.spacing.radiusLarge
-        implicitHeight: rowCol.implicitHeight + 2 * Theme.spacing.large
+        spacing: Theme.spacing.medium
 
-        ColumnLayout {
-            id: rowCol
-            anchors.fill: parent
-            anchors.margins: Theme.spacing.large
-            spacing: Theme.spacing.small
+        LogosStatCard {
+            objectName: membership.objectName + ".tile"
+            Layout.fillWidth: true
+            label: qsTr("RLN %1").arg(membership.name)
+            value: membership.status
+            valueFontSizeMode: Text.HorizontalFit
+            // Active green, working amber, failed red, the rest grey: the Blockchain app's status tokens.
+            valueColor: membership.kind === "active" ? Theme.palette.success : (membership.kind === "automatic" || membership.kind === "topup") ? Theme.palette.warning : membership.kind === "refused" ? Theme.palette.error : Theme.palette.textSecondary
+            caption: membership.kind === "active" && membership.row.leafIndex !== undefined ? qsTr("Leaf %1").arg(membership.row.leafIndex) : membership.topUp ? qsTr("Steps below") : membership.kind === "waiting" ? qsTr("After Messaging") : ""
+        }
 
-            RowLayout {
-                Layout.fillWidth: true
+        LogosFrame {
+            objectName: membership.objectName + ".details"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            padding: Theme.spacing.large
+            backgroundColor: Theme.palette.surfaceRaised
+            borderColor: "transparent"
+            radius: Theme.spacing.radiusLarge
+
+            contentItem: ColumnLayout {
                 spacing: Theme.spacing.small
+
                 LogosText {
                     Layout.fillWidth: true
-                    text: statusRow.name
-                    font.pixelSize: Theme.typography.subtitleText
-                    font.weight: Theme.typography.weightBold
-                    elide: Text.ElideRight
+                    text: membership.purpose
+                    color: Theme.palette.textTertiary
+                    font.pixelSize: Theme.typography.secondaryText
+                    wrapMode: Text.WordWrap
                 }
-                LogosBadge {
-                    objectName: statusRow.objectName + ".badge"
-                    text: ({
-                            active: qsTr("Active"),
-                            automatic: qsTr("In progress"),
-                            topup: qsTr("Needs funds"),
-                            refused: qsTr("Refused"),
-                            notStarted: qsTr("Not started"),
-                            checking: qsTr("Checking"),
-                            waiting: qsTr("Waiting")
-                        })[statusRow.kind] ?? qsTr("Unknown")
-                    color: statusRow.kind === "active" ? Theme.palette.success : statusRow.kind === "automatic" ? Theme.palette.warning : (statusRow.kind === "topup" || statusRow.kind === "refused") ? Theme.palette.error : Theme.palette.textSecondary
+                LogosText {
+                    objectName: membership.objectName + ".title"
+                    Layout.fillWidth: true
+                    // Only when it says more than the tile's word.
+                    visible: !membership.topUp && text.length > 0 && text !== membership.status
+                    Layout.topMargin: Theme.spacing.tiny
+                    text: membership.title
+                    font.weight: Theme.typography.weightMedium
+                    wrapMode: Text.WordWrap
                 }
-            }
-            LogosText {
-                Layout.fillWidth: true
-                text: statusRow.purpose
-                color: Theme.palette.textTertiary
-                font.pixelSize: Theme.typography.secondaryText
-                wrapMode: Text.WordWrap
-            }
-            LogosText {
-                objectName: statusRow.objectName + ".title"
-                Layout.fillWidth: true
-                // The badge already says "Needs funds".
-                visible: !statusRow.topUp
-                Layout.topMargin: Theme.spacing.tiny
-                text: statusRow.row.title ?? ""
-                font.weight: Theme.typography.weightMedium
-                wrapMode: Text.WordWrap
-            }
-            LogosText {
-                objectName: statusRow.objectName + ".detail"
-                Layout.fillWidth: true
-                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                text: statusRow.topUp && statusRow.sharedTopUp ? qsTr("%1 TestToken of the total above is for this one.").arg(statusRow.row.requiredTokens) : (statusRow.row.detail ?? "")
-                color: Theme.palette.textSecondary
-            }
-            TopUpDetails {
-                Layout.fillWidth: true
-                visible: statusRow.topUp && !statusRow.sharedTopUp
-                amountTokens: statusRow.row.requiredTokens ?? ""
-                amountLabel: qsTr("Needs to hold")
-                payer: statusRow.row.payer ?? ""
-                payerAddress: statusRow.row.payerAddress ?? ""
-                balanceTokens: statusRow.row.balanceTokens ?? ""
-                hasBalance: statusRow.row.balanceTokens !== undefined
-                baseUnits: statusRow.row.send ?? ""
-                sendTokens: statusRow.row.sendTokens ?? ""
-                initialKey: statusRow.row.initialKey ?? ""
-                neverFunded: statusRow.row.balanceIsZero ?? true
-                breakdown: statusRow.row.breakdown ?? ""
-                allocatorAnswer: statusRow.row.note ?? ""
-            }
-            LogosText {
-                Layout.fillWidth: true
-                visible: text.length > 0 && !statusRow.topUp
-                text: statusRow.row.breakdown ?? ""
-                color: Theme.palette.textTertiary
-                font.pixelSize: Theme.typography.secondaryText
-                wrapMode: Text.WordWrap
-            }
-            LogosText {
-                Layout.fillWidth: true
-                visible: text.length > 0 && !statusRow.topUp
-                text: statusRow.row.note ?? ""
-                color: Theme.palette.textTertiary
-                font.pixelSize: Theme.typography.secondaryText
-                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-            }
-            // What the fallback reason means, after the reason line.
-            LogosText {
-                objectName: statusRow.objectName + ".hint"
-                Layout.fillWidth: true
-                visible: text.length > 0
-                text: statusRow.row.hint ?? ""
-                color: Theme.palette.textSecondary
-                font.pixelSize: Theme.typography.secondaryText
-                wrapMode: Text.WordWrap
+                LogosText {
+                    objectName: membership.objectName + ".detail"
+                    Layout.fillWidth: true
+                    // Not when the headline above already says it (no node yet).
+                    visible: text.length > 0 && text !== d.hero.sub
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    text: membership.topUp && membership.sharedTopUp ? qsTr("%1 TestToken of the total below is for this one.").arg(membership.row.requiredTokens) : (membership.row.detail ?? "")
+                    color: Theme.palette.textSecondary
+                }
+                TopUpDetails {
+                    Layout.fillWidth: true
+                    visible: membership.topUp && !membership.sharedTopUp
+                    amountTokens: membership.row.requiredTokens ?? ""
+                    amountLabel: qsTr("Needs to hold")
+                    payer: membership.row.payer ?? ""
+                    payerAddress: membership.row.payerAddress ?? ""
+                    balanceTokens: membership.row.balanceTokens ?? ""
+                    hasBalance: membership.row.balanceTokens !== undefined
+                    baseUnits: membership.row.send ?? ""
+                    sendTokens: membership.row.sendTokens ?? ""
+                    initialKey: membership.row.initialKey ?? ""
+                    neverFunded: membership.row.balanceIsZero ?? true
+                    breakdown: membership.row.breakdown ?? ""
+                    allocatorAnswer: membership.row.note ?? ""
+                }
+                LogosText {
+                    Layout.fillWidth: true
+                    visible: text.length > 0 && !membership.topUp
+                    text: membership.row.breakdown ?? ""
+                    color: Theme.palette.textTertiary
+                    font.pixelSize: Theme.typography.secondaryText
+                    wrapMode: Text.WordWrap
+                }
+                LogosText {
+                    Layout.fillWidth: true
+                    visible: text.length > 0 && !membership.topUp
+                    text: membership.row.note ?? ""
+                    color: Theme.palette.textTertiary
+                    font.pixelSize: Theme.typography.secondaryText
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                }
+                // What the fallback reason means, after the reason line.
+                LogosText {
+                    objectName: membership.objectName + ".hint"
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    text: membership.row.hint ?? ""
+                    color: Theme.palette.textSecondary
+                    font.pixelSize: Theme.typography.secondaryText
+                    wrapMode: Text.WordWrap
+                }
+                // Keeps the text at the top when the other registry's column is taller.
+                Item {
+                    Layout.fillHeight: true
+                }
             }
         }
     }
@@ -705,8 +862,7 @@ Rectangle {
         property string breakdown
         property string allocatorAnswer
         property bool open: false
-        readonly property string cliCommand: "wallet auth-transfer send --from Public/<your account> --to-initial-key "
-                                             + details.initialKey + " --amount " + details.baseUnits
+        readonly property string cliCommand: "wallet auth-transfer send --from Public/<your account> --to-initial-key " + details.initialKey + " --amount " + details.baseUnits
         readonly property bool byCli: !details.covered && details.neverFunded && details.initialKey.length > 0
         readonly property bool byDocs: !details.covered && details.neverFunded && details.initialKey.length === 0
 
@@ -765,11 +921,7 @@ Rectangle {
         // last · what happens next
         Step {
             number: details.covered ? "1" : details.byCli ? "3" : "2"
-            text: details.covered
-                  ? qsTr("The account holds enough. Basecamp registers by itself shortly.")
-                  : details.hasBalance
-                  ? qsTr("Basecamp registers by itself once the funds arrive. Balance now: %1 TestToken.").arg(details.balanceTokens)
-                  : qsTr("Basecamp registers by itself once the funds arrive.")
+            text: details.covered ? qsTr("The account holds enough. Basecamp registers by itself shortly.") : details.hasBalance ? qsTr("Basecamp registers by itself once the funds arrive. Balance now: %1 TestToken.").arg(details.balanceTokens) : qsTr("Basecamp registers by itself once the funds arrive.")
         }
 
         LogosLink {
