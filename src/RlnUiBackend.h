@@ -26,6 +26,8 @@ public:
     explicit RlnUiBackend(QObject* parent = nullptr);
 
     void refresh() override;
+    void completeEnsureStub() override;
+    void declineEnsure() override;
 
     // intents_module's delivery of rln.membership.get (the generated glue lets no one else call
     // it): shown on the status screen, answered `ok` once shown.
@@ -41,7 +43,10 @@ private:
     void show(const QVariantMap& messaging, const QVariantMap& mix);
     qint64 tryingFor(const QString& registryId, const QVariantMap& row);
 
+    void answerEnsure(bool ok, const QString& data, const QString& error);
+
     QTimer* m_timer = nullptr;
+    QString m_ensureDispatch;  // the open rln.ensure_membership, if any
     QHash<QString, qint64> m_delegatingSinceMs;  // registry -> when this app first saw it delegating
     rln_status::NoMembershipHold m_noMembership;  // registry -> when it first read "No membership"
 };

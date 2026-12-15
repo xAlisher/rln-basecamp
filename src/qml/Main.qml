@@ -87,6 +87,8 @@ Rectangle {
                     anchors.margins: Theme.spacing.medium
                     wrapMode: Text.WordWrap
                     text: {
+                        if (root.asked.ensure)
+                            return qsTr("A message couldn't be sent: this Basecamp needs a messaging membership. This page finishes on its own once the membership below is active.")
                         const who = root.asked.requester === "main_ui" ? qsTr("Basecamp") : (root.asked.requester || "")
                         const why = root.asked.reason === "allocator_timeout" ? qsTr("the allocator did not answer")
                                   : root.asked.reason === "no_membership" ? qsTr("there is no membership yet")
@@ -94,6 +96,34 @@ Rectangle {
                         return why !== "" ? qsTr("%1 asked for a membership: %2. Its progress is below.").arg(who).arg(why)
                                           : qsTr("%1 asked for a membership. Its progress is below.").arg(who)
                     }
+                }
+            }
+
+            // An open rln.ensure_membership: the person can step out. The prototype also offers a stub
+            // that answers "registered" without a membership, labelled as one (G8).
+            RowLayout {
+                objectName: "rlnEnsureActions"
+                visible: root.ready && root.backend.ensuring
+                Layout.fillWidth: true
+                spacing: Theme.spacing.medium
+                LogosButton {
+                    objectName: "rlnEnsureStubDone"
+                    compact: true
+                    text: qsTr("Done (prototype stub)")
+                    onClicked: root.backend.completeEnsureStub()
+                }
+                LogosButton {
+                    objectName: "rlnEnsureDecline"
+                    compact: true
+                    text: qsTr("Not now")
+                    onClicked: root.backend.declineEnsure()
+                }
+                LogosText {
+                    Layout.fillWidth: true
+                    text: qsTr("Stub: answers as if the membership were active. The node has none.")
+                    color: Theme.palette.warning
+                    font.pixelSize: Theme.typography.secondaryText
+                    wrapMode: Text.WordWrap
                 }
             }
 

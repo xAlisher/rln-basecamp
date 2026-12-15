@@ -57,6 +57,20 @@ void RlnUiBackend::onContextReady()
 QString RlnUiBackend::deliver(const QString& dispatch, const QString& intent,
                               const QString& paramsJson, const QString& requester)
 {
+    if (intent == QStringLiteral("rln.ensure_membership")) {
+        // One at a time: a second ask while one is open is refused, the first one stands.
+        if (!m_ensureDispatch.isEmpty() || dispatch.isEmpty())
+            return QStringLiteral("{\"ok\":false}");
+        const QJsonObject params = QJsonDocument::fromJson(paramsJson.toUtf8()).object();
+        m_ensureDispatch = dispatch;
+        setEnsuring(true);
+        setAsked({{QStringLiteral("requester"), requester},
+                  {QStringLiteral("network"), params.value(QStringLiteral("network")).toString().left(64)},
+                  {QStringLiteral("reason"), params.value(QStringLiteral("reason")).toString().left(64)},
+                  {QStringLiteral("ensure"), true}});
+        refresh();
+        return QStringLiteral("{\"ok\":true}");   // shown: this app's screen opens on it
+    }
     if (intent != QStringLiteral("rln.membership.get"))
         return QStringLiteral("{\"ok\":false}");
     const QJsonObject params = QJsonDocument::fromJson(paramsJson.toUtf8()).object();
@@ -195,8 +209,35 @@ void RlnUiBackend::publish(const QVariantMap& messaging, const QVariantMap& mixI
         kDeliveryTimeout);
 }
 
+void RlnUiBackend::answerEnsure(bool ok, const QString& data, const QString& error)
+{
+    if (m_ensureDispatch.isEmpty() || !isContextReady())
+        return;
+    const QString dispatch = m_ensureDispatch;
+    m_ensureDispatch.clear();
+    setEnsuring(false);
+    setAsked({});
+    modules().bind_intents(QStringLiteral("intents_module"))
+        .respondAsync(dispatch, ok, data, error, [](QString) {}, Timeout(10000));
+}
+
+void RlnUiBackend::completeEnsureStub()
+{
+    qWarning().noquote() << "rln_ui: PROTOTYPE STUB answered rln.ensure_membership as registered";
+    answerEnsure(true, QStringLiteral("{\"registered\":true,\"stub\":true}"), QString());
+}
+
+void RlnUiBackend::declineEnsure()
+{
+    answerEnsure(false, QString(), QStringLiteral("declined"));
+}
+
 void RlnUiBackend::show(const QVariantMap& messaging, const QVariantMap& mix)
 {
+    // The real answer: the messaging membership reads active.
+    if (!m_ensureDispatch.isEmpty()
+        && messaging.value(QStringLiteral("kind")).toString() == QLatin1String(rln_status::kActive))
+        answerEnsure(true, QStringLiteral("{\"registered\":true}"), QString());
     setMessaging(messaging);
     setMix(mix);
     setSharedTopUp(rln_status::sharedTopUp(messaging, mix));
