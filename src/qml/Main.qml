@@ -781,8 +781,8 @@ Rectangle {
                 Layout.fillWidth: true
                 visible: get.giftBusy
                 severity: LogosNotice.Info
-                title: get.giftState === "redeeming" ? qsTr("Asking the gifter…") : qsTr("Granted. Waiting for the chain…")
-                message: get.giftState === "redeeming" ? qsTr("Its Basecamp registers a membership for yours. This takes a minute or a few.") : qsTr("The gifter registered it. It counts once the chain shows it, usually within a few minutes.")
+                title: get.giftState === "redeeming" ? qsTr("Asking the gifter…") : qsTr("Asked. Waiting for the gifter and the chain…")
+                message: get.giftState === "redeeming" ? qsTr("Its Basecamp registers a membership for yours. This takes a minute or a few.") : qsTr("The gifter pays for a membership for this Basecamp. It counts only once the chain shows it, usually within a few minutes.")
             }
             LogosNotice {
                 objectName: "rlnGiftDone"
