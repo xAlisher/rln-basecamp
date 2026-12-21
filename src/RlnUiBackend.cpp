@@ -67,9 +67,10 @@ QString RlnUiBackend::deliver(const QString& dispatch, const QString& intent,
     if (intent != QStringLiteral("rln.membership.get"))
         return QStringLiteral("{\"ok\":false}");
     const QJsonObject params = QJsonDocument::fromJson(paramsJson.toUtf8()).object();
-    setAsked({{QStringLiteral("requester"), requester},
-              {QStringLiteral("network"), params.value(QStringLiteral("network")).toString()},
-              {QStringLiteral("reason"), params.value(QStringLiteral("reason")).toString()}});
+    // The params are untrusted (G1): shown as plain text, never used as a registry or an address.
+    setAsked({{QStringLiteral("requester"), rln_gift::plain(requester, 64)},
+              {QStringLiteral("network"), rln_gift::plain(params.value(QStringLiteral("network")).toString(), 64)},
+              {QStringLiteral("reason"), rln_gift::plain(params.value(QStringLiteral("reason")).toString(), 160)}});
     refresh();
     // The answer is "shown": the status screen is open on it. Getting the membership is the
     // node's own work; this app shows its progress.

@@ -21,6 +21,7 @@
   "provides": [
     {
       "intent": "rln.membership.get",
+      "handoff": true,
       "params": [
         { "name": "network", "type": "string", "required": false, "description": "Which messaging network needs a membership" },
         { "name": "reason", "type": "string", "required": false, "description": "Why it was asked: the RLN module's reason (allocator_timeout, no_membership, ...)" }

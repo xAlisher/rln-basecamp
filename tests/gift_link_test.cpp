@@ -149,6 +149,11 @@ static void refusalsFromModule()
     CHECK(other.value("message").toString() == "invalid_argument: rate_limit out of bounds");
     CHECK(refusalFrom(QString(500, QLatin1Char('z'))).value("message").toString().size() == 301);
     CHECK_KIND(refusalFrom(""), kFailed);
+    // A gifter's free text can't carry markup into the view.
+    const QString hostile = refusalFrom("<b>click</b> <a href='x'>here</a>").value("message").toString();
+    CHECK(!hostile.contains('<') && !hostile.contains('>'));
+    CHECK(plain("a\n  b", 10) == "a b");
+    CHECK(plain(QString(50, QLatin1Char('x')), 10).size() == 11);
     // App-side refusals.
     CHECK_KIND(refusal(kAlreadyActive), kAlreadyActive);
     CHECK_KIND(refusal(kBusy), kBusy);

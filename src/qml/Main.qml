@@ -89,6 +89,7 @@ Rectangle {
                 LogosText {
                     id: askedText
                     anchors.fill: parent
+                    textFormat: Text.PlainText
                     anchors.margins: Theme.spacing.medium
                     wrapMode: Text.WordWrap
                     text: {
@@ -938,13 +939,22 @@ Rectangle {
                 });
             }
         }
+        // basecamp.apps.launch answers ok even when the app isn't installed (Basecamp then shows its
+        // own "Couldn't Load App" dialog), so this app can't tell; it says so instead of guessing (G8).
         LogosNotice {
             objectName: "rlnGiveMissing"
             Layout.fillWidth: true
             visible: give.launchError !== ""
             severity: LogosNotice.Info
-            title: qsTr("RLN Gifter isn't installed here")
-            message: qsTr("Basecamp couldn't open it (%1). Install it from its page, then try again.").arg(give.launchError)
+            title: qsTr("Basecamp couldn't open RLN Gifter")
+            message: qsTr("It answered: %1. Install it from its page below, then try again.").arg(give.launchError)
+        }
+        LogosText {
+            Layout.fillWidth: true
+            text: qsTr("Not installed yet? Basecamp then says it couldn't load the app. RLN Gifter isn't in the app catalog; get it from its page:")
+            color: Theme.palette.textTertiary
+            font.pixelSize: Theme.typography.secondaryText
+            wrapMode: Text.WordWrap
         }
         RowLayout {
             Layout.fillWidth: true

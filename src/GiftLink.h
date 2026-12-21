@@ -71,6 +71,10 @@ QVariantMap refusal(const char* kind);
 // A failure that may still land ("unconfirmed", window elapsed) stays pending.
 QVariantMap followRecord(const QString& membershipsJson, const QString& membershipHash);
 
+// Untrusted text (an allocator's reason, an intent's params) made safe to show: one line, angle
+// brackets replaced (no rich text), at most `max` characters.
+QString plain(const QString& untrusted, int max);
+
 // A peer id cut to its ends, for "where it came from".
 QString shortPeer(const QString& peer);
 

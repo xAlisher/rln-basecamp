@@ -186,8 +186,7 @@ QVariantMap refusalFrom(const QString& errorText)
     const int before = text.indexOf(QLatin1String("; before that:"));
     if (before > 0)
         text = text.left(before);
-    if (text.size() > 300)
-        text = text.left(300) + QStringLiteral("…");
+    text = plain(text, 300);
     return refused(kFailed, QStringLiteral("The gift didn't go through"),
                    text.isEmpty() ? QStringLiteral("The RLN module gave no reason.") : text);
 }
@@ -236,6 +235,16 @@ QVariantMap followRecord(const QString& membershipsJson, const QString& membersh
         return {{QStringLiteral("state"), QStringLiteral("pending")}};
     }
     return {{QStringLiteral("state"), QStringLiteral("missing")}};
+}
+
+QString plain(const QString& untrusted, int max)
+{
+    QString s = untrusted;
+    s.replace(QLatin1Char('<'), QChar(0x2039)).replace(QLatin1Char('>'), QChar(0x203A));
+    s = s.simplified();
+    if (s.size() > max)
+        s = s.left(max) + QStringLiteral("…");
+    return s;
 }
 
 QString shortPeer(const QString& peer)
