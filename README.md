@@ -20,8 +20,9 @@ app shows, for **Messaging** (the relay registry) and **Mix**, one of:
 | Waiting | Mix only: the node asks for Mix once its Messaging membership is active. |
 | Not started | No messaging node yet, RLN isn't up yet, the network has no RLN, or the node isn't getting one for this registry. |
 
-It refreshes every 10 seconds and has a Refresh button. It is strictly read-only: it sends
-nothing, signs nothing, moves no value, and never starts the messaging node. The first app to
+It refreshes every 10 seconds and has a Refresh button. It signs nothing, moves none of your
+value, and never starts the messaging node. Its one write is redeeming a gift link you paste
+(below), which asks `rln_module` to register a membership that the gifter pays for. The first app to
 create the shared delivery node fixes its config for every app until Basecamp restarts, so that
 choice belongs to the apps that use messaging (Feedback, Booth, Chat), not to a status page. With
 no node yet, both rows say "The messaging node isn't running yet" and the app keeps checking; once
@@ -31,6 +32,46 @@ When the node had to fall back to a paid registration, the row says why in plain
 membership didn't reach this node, the allocator timed out, no allocator yet, or none granted one)
 and what it waits for. The account, hex, initial key, cost and the allocator's raw answer are folded
 under "Details".
+
+## Get a membership (0.5.0)
+
+While Messaging isn't Active, the page shows three ways under the status rows. Whichever lands
+first turns the row Active.
+
+- **Use a gift link.** Paste a link from someone running
+  [RLN Gifter](https://github.com/vpavlin/rln-gifter-basecamp) (`logos-rln-gift:1?...`). The field
+  hides it: the code in a link works for whoever holds it. The app checks the link strictly before
+  anything goes out: version, each field's shape, no unknown or repeated fields, and that it is for
+  the network this node is on. Then it shows who it is from (gifter, peer, address). **Redeem**
+  calls `rln_module.register_membership` with the gifter as allocator, then follows that one
+  record on chain. It says Active only when the chain confirms. Refusals are said plainly:
+  damaged link, other network, expired, already claimed, revoked, unknown code, gifter paused,
+  gifter offline, no messaging node yet, not confirmed in 15 minutes.
+- **Pay from your own account.** The existing steps, unchanged (below).
+- **Ask someone.** A request to share as text or QR, pointing at RLN Gifter. Under it, a labelled
+  design of what comes with RLN 0.5: Basecamp prepares a membership ID first, and anyone can pay
+  for it, so no secret travels.
+
+When the Messaging membership turns active while the app watches, it says **apps can send now**.
+Delivery asks `rln_module` for the membership on every proof, so no restart is needed. On testnet
+with Delivery 0.4.2 and rln_module 0.20.3, a Chat message sent right after a gift was proved and
+delivered, while a node without a membership failed to send.
+
+With a membership, **Give a membership** hands off to RLN Gifter (`basecamp.apps.launch` with
+`{ "app": "rln_gifter" }`). This app doesn't give memberships itself. Basecamp answers that request
+as done even when RLN Gifter isn't installed (it shows its own "couldn't load" dialog), so the
+section always shows the gifter's page too. RLN Gifter also needs `membership_allocation_module`
+installed; without it Basecamp shows "Missing Dependencies".
+
+### Intents
+
+The app provides `rln.membership.get` as a hand-off: params `network` and `reason`, both
+optional, shown as plain text and never used as a registry or an address. The answer brings this
+page forward with the Get section open. rln_module's own intent plan
+([docs/intents.md](https://github.com/logos-co/logos-rln-module/blob/main/docs/intents.md)) names
+`rln.membership.ensure` and `rln.membership.manage` for a provider still to be written.
+`rln.membership.get` is close to `manage`, and it should take that name once the names are
+settled.
 
 ## How it flows
 
@@ -125,6 +166,8 @@ One `ui_qml` module with `"backend": "module"`:
   module calls live here, through the generated typed clients (`modules().delivery_module`,
   `modules().rln_module`, `modules().rln_lez_module`), asynchronously.
 - `src/RlnStatus.*`: plain functions that turn the two answers into a row. QtCore only.
+- `src/GiftLink.*`: the gift-link parser, refusal mapping, record follower and the "send now"
+  watch. QtCore only.
 - `src/rln_ui.rep`: the interface to the view: a row per registry, the shared top-up, the last
   check time, and `refresh()`.
 - `src/qml/Main.qml`: the view. It renders rows and calls `refresh()`; it has no RLN logic.
@@ -132,7 +175,7 @@ One `ui_qml` module with `"backend": "module"`:
 ## Build and test
 
 ```
-tests/run-unit.sh                 # parser tests (every answer shape), against QtCore
+tests/run-unit.sh                 # parser tests (every answer shape) and gift-link tests (every refusal), against QtCore
 nix build .#lgx-portable          # -> result/*.lgx (unsigned; sign with `lgx sign`)
 ```
 
