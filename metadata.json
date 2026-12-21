@@ -1,10 +1,10 @@
 {
   "name": "rln_ui",
   "display_name": "RLN Membership",
-  "version": "0.4.9",
+  "version": "0.5.0",
   "type": "ui_qml",
   "category": "messaging",
-  "description": "Shows whether this Basecamp's messaging node has its RLN memberships on Logos Messaging, and when it couldn't get one for free, which account to top up and by how much.",
+  "description": "Shows whether this Basecamp's messaging node has its RLN membership on Logos Messaging, and the ways to get one: a gift link, paying from your own account, or asking someone.",
   "main": "rln_ui_plugin",
   "backend": "module",
   "icon": "src/icons/icon.png",
@@ -27,7 +27,9 @@
       ]
     }
   ],
-  "uses": [],
+  "uses": [
+    { "intent": "basecamp.apps.launch" }
+  ],
   "nix": {
     "packages": { "build": [], "runtime": [] },
     "external_libraries": [],

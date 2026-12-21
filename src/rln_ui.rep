@@ -20,5 +20,21 @@ class RlnUiBackend
     // RLN module's notification): {requester, network, reason}. Empty when nobody asked.
     PROP(QVariantMap asked READONLY)
 
+    // A pasted gift link and its redeem (GiftLink.h). {state: "" | ready | redeeming | confirming |
+    // active | refused, gifter?, peerShort?, addr?, rate?, kind?, title?, message?, sinceMs?}.
+    // "ready": the link passed every check and shows where it comes from; nothing has been sent.
+    // "active" only once rln_module reports the node's Messaging membership active (G8).
+    // The code is never in here.
+    PROP(QVariantMap gift READONLY)
+    // The Messaging membership turned active while the messaging node kept running: apps can send
+    // once Basecamp restarts (Delivery takes up a membership when its node starts).
+    PROP(bool restartNeeded=false READONLY)
+
     SLOT(void refresh())
+    // Check a pasted link; sends nothing.
+    SLOT(void checkGift(const QString& text))
+    // Check it again and, if it passes, ask its gifter through rln_module (delegated registration).
+    SLOT(void redeemGift(const QString& text))
+    // Forget the pasted link and its outcome (not while a redeem runs).
+    SLOT(void clearGift())
 }
