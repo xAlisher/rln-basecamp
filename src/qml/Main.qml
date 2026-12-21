@@ -27,6 +27,12 @@ Rectangle {
     property var shared: root.ready ? root.backend.sharedTopUp : ({})
     readonly property real checkedAtMs: root.ready ? root.backend.checkedAtMs : 0
     readonly property bool checking: root.ready && root.backend.checking
+    // Someone asked for a membership (the intent rln.membership.get): {requester, network, reason}.
+    readonly property var asked: root.ready ? root.backend.asked : ({})
+    // A pasted gift link and its redeem: {state, gifter, peerShort, addr, rate, kind, title, message}.
+    property var gift: root.ready ? root.backend.gift : ({})
+    property bool justActive: root.ready && root.backend.justActive
+    readonly property bool messagingActive: (root.messagingRow.kind ?? "") === "active"
     // U5: nothing is shown until the first read finished.
     readonly property bool loaded: root.checkedAtMs > 0 || root.messagingRow.kind !== undefined
 
@@ -55,6 +61,7 @@ Rectangle {
 
     LogosScrollView {
         id: scroll
+        objectName: "rlnScroll"
         anchors.fill: parent
         visible: root.loaded
         contentWidth: availableWidth
@@ -67,6 +74,30 @@ Rectangle {
 
             Item {
                 Layout.preferredHeight: Theme.spacing.small
+            }
+
+            // Opened by a request for rln.membership.get: say who asked and why, above the status.
+            Rectangle {
+                objectName: "rlnAsked"
+                visible: (root.asked.requester || "") !== ""
+                Layout.fillWidth: true
+                implicitHeight: askedText.implicitHeight + 2 * Theme.spacing.medium
+                radius: Theme.spacing.radiusLarge
+                color: Theme.palette.backgroundSecondary
+                border.width: Theme.size.borderWidth
+                border.color: Theme.palette.border
+                LogosText {
+                    id: askedText
+                    anchors.fill: parent
+                    textFormat: Text.PlainText
+                    anchors.margins: Theme.spacing.medium
+                    wrapMode: Text.WordWrap
+                    text: {
+                        const who = root.asked.requester === "main_ui" ? qsTr("Basecamp") : (root.asked.requester || "");
+                        const why = root.asked.reason === "allocator_timeout" ? qsTr("the allocator did not answer") : root.asked.reason === "no_membership" ? qsTr("there is no membership yet") : (root.asked.reason || "");
+                        return why !== "" ? qsTr("%1 asked for a membership: %2. Its progress is below.").arg(who).arg(why) : qsTr("%1 asked for a membership. Its progress is below.").arg(who);
+                    }
+                }
             }
 
             // Refresh sits beside the heading, or under it on a phone-wide page so the heading
@@ -102,7 +133,8 @@ Rectangle {
                     }
                     LogosText {
                         Layout.fillWidth: true
-                        text: qsTr("A membership lets this Basecamp send on Logos Messaging. The node gets one for each registry by itself.")
+                        objectName: "rlnGateText"
+                        text: qsTr("A membership is Logos Messaging's anti-spam rule: each member may send a set number of messages in a time window, without saying who they are. This Basecamp needs one before any app on it can send.")
                         color: Theme.palette.textSecondary
                         wrapMode: Text.WordWrap
                     }
@@ -142,6 +174,17 @@ Rectangle {
                 color: Theme.palette.textTertiary
                 font.pixelSize: Theme.typography.secondaryText
                 wrapMode: Text.WordWrap
+            }
+
+            // A membership that turned active while this app watched (ArrivalWatch): say apps can send.
+            // Delivery asks the RLN module on every message, so no restart is needed.
+            LogosNotice {
+                objectName: "rlnSendNowNotice"
+                Layout.fillWidth: true
+                visible: root.justActive
+                severity: LogosNotice.Success
+                title: qsTr("Membership active: apps can send now")
+                message: qsTr("The messaging node checks the membership for every message it sends, so there's nothing to restart.")
             }
 
             // Both rows wait for the same account: say the total once, with the address.
@@ -198,6 +241,18 @@ Rectangle {
                 purpose: qsTr("To send through Mix, which hides who sent a message.")
                 row: root.mixRow
                 sharedTopUp: root.shared.totalTokens !== undefined
+            }
+
+            GetMembership {
+                objectName: "rlnGet"
+                Layout.fillWidth: true
+                visible: !root.messagingActive
+            }
+
+            GiveMembership {
+                objectName: "rlnGive"
+                Layout.fillWidth: true
+                visible: root.messagingActive
             }
 
             Item {
@@ -434,8 +489,7 @@ Rectangle {
         property string breakdown
         property string allocatorAnswer
         property bool open: false
-        readonly property string cliCommand: "wallet auth-transfer send --from Public/<your account> --to-initial-key "
-                                             + details.initialKey + " --amount " + details.baseUnits
+        readonly property string cliCommand: "wallet auth-transfer send --from Public/<your account> --to-initial-key " + details.initialKey + " --amount " + details.baseUnits
         readonly property bool byCli: !details.covered && details.neverFunded && details.initialKey.length > 0
         readonly property bool byDocs: !details.covered && details.neverFunded && details.initialKey.length === 0
 
@@ -494,11 +548,7 @@ Rectangle {
         // last · what happens next
         Step {
             number: details.covered ? "1" : details.byCli ? "3" : "2"
-            text: details.covered
-                  ? qsTr("The account holds enough. Basecamp registers by itself shortly.")
-                  : details.hasBalance
-                  ? qsTr("Basecamp registers by itself once the funds arrive. Balance now: %1 TestToken.").arg(details.balanceTokens)
-                  : qsTr("Basecamp registers by itself once the funds arrive.")
+            text: details.covered ? qsTr("The account holds enough. Basecamp registers by itself shortly.") : details.hasBalance ? qsTr("Basecamp registers by itself once the funds arrive. Balance now: %1 TestToken.").arg(details.balanceTokens) : qsTr("Basecamp registers by itself once the funds arrive.")
         }
 
         LogosLink {
@@ -635,6 +685,332 @@ Rectangle {
             objectName: "rlnTopUpDocsCopy"
             Layout.alignment: Qt.AlignVCenter
             value: parent.url
+        }
+    }
+
+    // Ways to get a membership while Messaging isn't active (issue #11). Each way opens under its
+    // row; one is open at a time. Nothing here decides anything about RLN: the gift link is checked
+    // and redeemed by the backend (GiftLink.h), the payment steps are the Messaging row's own.
+    component GetMembership: ColumnLayout {
+        id: get
+        property string open: "gift"
+        readonly property string giftState: root.gift.state ?? ""
+        readonly property bool giftBusy: get.giftState === "redeeming" || get.giftState === "confirming"
+        readonly property string gifterUrl: "https://github.com/vpavlin/rln-gifter-basecamp"
+        readonly property string askText: qsTr("Could you gift me an RLN membership? I need one to send on Logos Messaging. If you run RLN Gifter (%1), make a gift link for one use and send it to me in a private message.").arg(get.gifterUrl)
+        spacing: Theme.spacing.small
+
+        LogosText {
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.spacing.medium
+            text: qsTr("Get a membership")
+            font.pixelSize: Theme.typography.subtitleText
+            font.weight: Theme.typography.weightBold
+        }
+        LogosText {
+            Layout.fillWidth: true
+            text: qsTr("Any of these works. Whichever comes first, the status above turns Active.")
+            color: Theme.palette.textSecondary
+            wrapMode: Text.WordWrap
+        }
+
+        Way {
+            objectName: "rlnWayGift"
+            key: "gift"
+            title: qsTr("Use a gift link")
+            subtitle: qsTr("Someone with RLN Gifter pays for yours")
+
+            LogosText {
+                Layout.fillWidth: true
+                text: qsTr("Paste the link you were sent. It stays hidden here: the code in it works for whoever holds it.")
+                color: Theme.palette.textSecondary
+                wrapMode: Text.WordWrap
+            }
+            LogosTextField {
+                id: giftField
+                objectName: "rlnGiftField"
+                Layout.fillWidth: true
+                placeholderText: qsTr("logos-rln-gift:1?…")
+                echoMode: TextInput.Password
+                enabled: !get.giftBusy && get.giftState !== "active"
+                onTextChanged: if (root.ready && get.giftState !== "")
+                    root.backend.clearGift()
+            }
+            LogosButton {
+                objectName: "rlnGiftCheck"
+                visible: get.giftState === "" || get.giftState === "refused"
+                enabled: root.ready && giftField.text.trim().length > 0
+                text: qsTr("Check link")
+                onClicked: root.backend.checkGift(giftField.text)
+            }
+            // Where it comes from, as the link says: before anything is sent.
+            ColumnLayout {
+                objectName: "rlnGiftFrom"
+                Layout.fillWidth: true
+                visible: get.giftState !== "" && get.giftState !== "refused"
+                spacing: Theme.spacing.tiny
+                LogosText {
+                    Layout.fillWidth: true
+                    text: qsTr("From gifter %1").arg(root.gift.gifter ?? "")
+                    font.weight: Theme.typography.weightMedium
+                    wrapMode: Text.WrapAnywhere
+                }
+                LogosText {
+                    Layout.fillWidth: true
+                    text: (root.gift.addr ?? "") !== "" ? qsTr("At %1, peer %2, as the link says. The app asks that address first, then looks the gifter up by name.").arg(root.gift.addr).arg(root.gift.peerShort) : qsTr("The link gives no address: the app looks the gifter up by name on the network.")
+                    color: Theme.palette.textSecondary
+                    font.pixelSize: Theme.typography.secondaryText
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                }
+                LogosText {
+                    Layout.fillWidth: true
+                    text: qsTr("%1 messages per epoch. The gifter pays; nothing is taken from your accounts.").arg(root.gift.rate ?? "")
+                    color: Theme.palette.textSecondary
+                    font.pixelSize: Theme.typography.secondaryText
+                    wrapMode: Text.WordWrap
+                }
+            }
+            LogosButton {
+                objectName: "rlnGiftRedeem"
+                visible: get.giftState === "ready"
+                text: qsTr("Redeem gift")
+                onClicked: root.backend.redeemGift(giftField.text)
+            }
+            LogosNotice {
+                objectName: "rlnGiftProgress"
+                Layout.fillWidth: true
+                visible: get.giftBusy
+                severity: LogosNotice.Info
+                title: get.giftState === "redeeming" ? qsTr("Asking the gifter…") : qsTr("Asked. Waiting for the gifter and the chain…")
+                message: get.giftState === "redeeming" ? qsTr("Its Basecamp registers a membership for yours. This takes a minute or a few.") : qsTr("The gifter pays for a membership for this Basecamp. It counts only once the chain shows it, usually within a few minutes.")
+            }
+            LogosNotice {
+                objectName: "rlnGiftDone"
+                Layout.fillWidth: true
+                visible: get.giftState === "active"
+                severity: LogosNotice.Success
+                title: qsTr("You have a membership")
+                message: qsTr("The chain confirmed it (leaf %1).").arg(root.gift.leafIndex ?? "")
+            }
+            LogosNotice {
+                objectName: "rlnGiftRefused"
+                Layout.fillWidth: true
+                visible: get.giftState === "refused"
+                severity: LogosNotice.Error
+                title: root.gift.title ?? ""
+                message: root.gift.message ?? ""
+            }
+        }
+
+        Way {
+            objectName: "rlnWayPay"
+            key: "pay"
+            title: qsTr("Pay from your own account")
+            subtitle: qsTr("The node registers itself with TestToken you send it")
+            LogosText {
+                Layout.fillWidth: true
+                text: (root.messagingRow.kind ?? "") === "topup" ? qsTr("The node pays from its own LEZ account once it holds enough. The Messaging row above says how much to send and how.") : qsTr("The node pays from its own LEZ account when no free membership comes. Once it waits for funds, the Messaging row above says how much to send and how.")
+                color: Theme.palette.textSecondary
+                wrapMode: Text.WordWrap
+            }
+        }
+
+        Way {
+            objectName: "rlnWayAsk"
+            key: "ask"
+            title: qsTr("Ask someone")
+            subtitle: qsTr("Send a friend this request")
+            LogosText {
+                objectName: "rlnAskText"
+                Layout.fillWidth: true
+                text: get.askText
+                color: Theme.palette.textSecondary
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                LogosCopyButton {
+                    objectName: "rlnAskCopy"
+                    value: get.askText
+                }
+                LogosText {
+                    Layout.fillWidth: true
+                    text: qsTr("Copy the request, or let them scan it:")
+                    color: Theme.palette.textTertiary
+                    font.pixelSize: Theme.typography.secondaryText
+                    wrapMode: Text.WordWrap
+                }
+            }
+            LogosQrCode {
+                objectName: "rlnAskQr"
+                Layout.alignment: Qt.AlignLeft
+                text: get.askText
+            }
+            // RLN 0.5's prepare_membership: a design, labelled as one, until those modules ship.
+            Rectangle {
+                objectName: "rlnAskDesign"
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.spacing.small
+                color: "transparent"
+                border.color: Theme.palette.border
+                border.width: Theme.size.borderWidth
+                radius: Theme.spacing.radiusLarge
+                implicitHeight: designCol.implicitHeight + 2 * Theme.spacing.medium
+                ColumnLayout {
+                    id: designCol
+                    anchors.fill: parent
+                    anchors.margins: Theme.spacing.medium
+                    spacing: Theme.spacing.small
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing.small
+                        LogosText {
+                            Layout.fillWidth: true
+                            text: qsTr("Coming with RLN 0.5")
+                            font.weight: Theme.typography.weightMedium
+                            wrapMode: Text.WordWrap
+                        }
+                        LogosBadge {
+                            objectName: "rlnAskDesignBadge"
+                            text: qsTr("Design, not live")
+                            color: Theme.palette.textSecondary
+                        }
+                    }
+                    LogosText {
+                        Layout.fillWidth: true
+                        text: qsTr("Your Basecamp prepares a membership ID first. You share the ID, and anyone can pay for it: a friend, a gifter app, a game. No secret travels, so the ID is safe to post.")
+                        color: Theme.palette.textSecondary
+                        font.pixelSize: Theme.typography.secondaryText
+                        wrapMode: Text.WordWrap
+                    }
+                    Item {
+                        implicitWidth: designQr.implicitWidth
+                        implicitHeight: designQr.implicitHeight
+                        LogosQrCode {
+                            id: designQr
+                            objectName: "rlnAskDesignQr"
+                            opacity: 0.35
+                            text: "logos-rln-prepared:1?example"
+                        }
+                        LogosBadge {
+                            anchors.centerIn: parent
+                            text: qsTr("Example")
+                            color: Theme.palette.textSecondary
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Shown while Messaging is active (issue #14): hand off to RLN Gifter, which makes gift links. This
+    // app makes none itself. basecamp.apps.launch opens it; when Basecamp can't, say why and link it.
+    component GiveMembership: ColumnLayout {
+        id: give
+        readonly property string gifterUrl: "https://github.com/vpavlin/rln-gifter-basecamp"
+        property string launchError: ""
+        spacing: Theme.spacing.small
+
+        LogosText {
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.spacing.medium
+            text: qsTr("Give a membership")
+            font.pixelSize: Theme.typography.subtitleText
+            font.weight: Theme.typography.weightBold
+        }
+        LogosText {
+            Layout.fillWidth: true
+            text: qsTr("RLN Gifter pays for someone else's membership from this Basecamp: it makes a gift link, you send it privately, and their Basecamp redeems it in this app.")
+            color: Theme.palette.textSecondary
+            wrapMode: Text.WordWrap
+        }
+        LogosButton {
+            objectName: "rlnGiveOpen"
+            text: qsTr("Open RLN Gifter")
+            onClicked: {
+                give.launchError = "";
+                logos.request("basecamp.apps.launch", {
+                    app: "rln_gifter"
+                }, function (res) {
+                    const ok = res && res.ok === true;
+                    give.launchError = ok ? "" : ((res && res.error) ? String(res.error) : "failed");
+                });
+            }
+        }
+        // basecamp.apps.launch answers ok even when the app isn't installed (Basecamp then shows its
+        // own "Couldn't Load App" dialog), so this app can't tell; it says so instead of guessing (G8).
+        LogosNotice {
+            objectName: "rlnGiveMissing"
+            Layout.fillWidth: true
+            visible: give.launchError !== ""
+            severity: LogosNotice.Info
+            title: qsTr("Basecamp couldn't open RLN Gifter")
+            message: qsTr("It answered: %1. Install it from its page below, then try again.").arg(give.launchError)
+        }
+        LogosText {
+            Layout.fillWidth: true
+            text: qsTr("Not installed yet? Basecamp then says it couldn't load the app. RLN Gifter isn't in the app catalog; get it from its page:")
+            color: Theme.palette.textTertiary
+            font.pixelSize: Theme.typography.secondaryText
+            wrapMode: Text.WordWrap
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
+            LogosLink {
+                objectName: "rlnGiveLink"
+                Layout.fillWidth: true
+                text: give.gifterUrl
+                font.pixelSize: Theme.typography.secondaryText
+                elide: Text.ElideMiddle
+                onActivated: giveCopy.copy()
+            }
+            LogosCopyButton {
+                id: giveCopy
+                Layout.alignment: Qt.AlignVCenter
+                value: give.gifterUrl
+            }
+        }
+    }
+
+    // One way to get a membership: a row that opens its body under it.
+    component Way: Rectangle {
+        id: way
+        property string key
+        property string title
+        property string subtitle
+        default property alias content: wayBody.data
+        readonly property bool isOpen: way.parent && way.parent.open === way.key
+        Layout.fillWidth: true
+        color: Theme.palette.backgroundSecondary
+        border.color: Theme.palette.border
+        border.width: Theme.size.borderWidth
+        radius: Theme.spacing.radiusLarge
+        implicitHeight: wayCol.implicitHeight + 2 * Theme.spacing.small
+        ColumnLayout {
+            id: wayCol
+            anchors.fill: parent
+            anchors.margins: Theme.spacing.small
+            spacing: Theme.spacing.small
+            LogosListRow {
+                objectName: way.objectName + ".row"
+                Layout.fillWidth: true
+                title: way.title
+                subtitle: way.subtitle
+                showChevron: !way.isOpen
+                showSeparator: false
+                onClicked: way.parent.open = way.isOpen ? "" : way.key
+            }
+            ColumnLayout {
+                id: wayBody
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.spacing.medium
+                Layout.rightMargin: Theme.spacing.medium
+                Layout.bottomMargin: Theme.spacing.small
+                visible: way.isOpen
+                spacing: Theme.spacing.small
+            }
         }
     }
 }

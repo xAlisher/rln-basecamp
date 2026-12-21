@@ -20,6 +20,8 @@ logos_module(
         src/RlnUiBackend.cpp
         src/RlnStatus.h
         src/RlnStatus.cpp
+        src/GiftLink.h
+        src/GiftLink.cpp
     INCLUDE_DIRS
         src
 )

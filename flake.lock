@@ -12023,6 +12023,27 @@
         "type": "github"
       }
     },
+    "logos-intents-module": {
+      "inputs": {
+        "logos-module-builder": [
+          "logos-module-builder"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795626807,
+        "narHash": "sha256-GUC7H7oLF+wCSjt2qRTtpYLQkjiBlX1tFL72j0e7k6w=",
+        "owner": "logos-co",
+        "repo": "logos-intents-module",
+        "rev": "76b1901b9dd6d76991ba58c1bdae78708354a8b8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "logos-co",
+        "repo": "logos-intents-module",
+        "rev": "76b1901b9dd6d76991ba58c1bdae78708354a8b8",
+        "type": "github"
+      }
+    },
     "logos-liblogos": {
       "inputs": {
         "default-container": "default-container",
@@ -31517,17 +31538,17 @@
         "rust-overlay": "rust-overlay_23"
       },
       "locked": {
-        "lastModified": 1793528559,
-        "narHash": "sha256-rB8uEkxCLZJzEL/a49sV3sIvdXZ90wbDmrGFIk0J33A=",
+        "lastModified": 1795544936,
+        "narHash": "sha256-zK3WzqtUDQD28JaGKVwm5hM7qjeUklGj2SI7VYZomRw=",
         "owner": "logos-co",
         "repo": "logos-module-builder",
-        "rev": "a648b359eea0ac15f9928be825f3842caf5b1c13",
+        "rev": "c1572d8fab858151e2547c752a856dc96215c290",
         "type": "github"
       },
       "original": {
         "owner": "logos-co",
         "repo": "logos-module-builder",
-        "rev": "a648b359eea0ac15f9928be825f3842caf5b1c13",
+        "rev": "c1572d8fab858151e2547c752a856dc96215c290",
         "type": "github"
       }
     },
@@ -108805,11 +108826,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793354688,
-        "narHash": "sha256-lG+xOGqnbqOB4ACDHcggPaHGWf5vVLBBhgRMIILYjDE=",
+        "lastModified": 1795537770,
+        "narHash": "sha256-DBpNucma2++hZy0EDaLvu5ISkk/tpwQnbhkIBTjy3qc=",
         "owner": "logos-co",
         "repo": "logos-view-module",
-        "rev": "4b5c41f591a22373d14b730f646aee6748c37cf2",
+        "rev": "d71c09b6c9f2a484f0d6810251444e304712715c",
         "type": "github"
       },
       "original": {
@@ -170269,6 +170290,7 @@
     "root": {
       "inputs": {
         "delivery_module": "delivery_module",
+        "logos-intents-module": "logos-intents-module",
         "logos-module-builder": "logos-module-builder_20",
         "nix-bundle-lgx": "nix-bundle-lgx_36",
         "rln_lez_module": "rln_lez_module_2",
