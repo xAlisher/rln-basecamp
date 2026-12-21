@@ -1,5 +1,5 @@
 // Unit tests for src/GiftLink.*: every way a pasted gift link is refused before anything is sent,
-// how rln_module's error texts map to refusals, and when the restart notice shows.
+// how rln_module's error texts map to refusals, and when the "you can send now" notice shows.
 // Run: tests/run-unit.sh. The links are made in RLN Gifter's format with made-up codes and peers.
 #include "GiftLink.h"
 
@@ -187,18 +187,18 @@ static void followRecords()
     CHECK(followRecord("not json", "aaa").value("state") == "missing");
 }
 
-static void restartWatch()
+static void arrivalWatch()
 {
     // Basecamp starts with a membership: never a notice, even if the first read says "checking".
     {
-        RestartWatch w;
+        ArrivalWatch w;
         CHECK(!w.observe(true, "checking"));
         CHECK(!w.observe(true, "active"));
         CHECK(!w.observe(true, "active"));
     }
     // Turned active while the same node ran: notice, and it stays.
     {
-        RestartWatch w;
+        ArrivalWatch w;
         CHECK(!w.observe(true, "automatic"));
         CHECK(!w.observe(true, "automatic"));
         // A read in between that is neither (checking, unknown) raises nothing.
@@ -209,17 +209,17 @@ static void restartWatch()
         // The node went away (Basecamp or Delivery restarted) and came back with it: gone.
         CHECK(!w.observe(false, "notStarted"));
         CHECK(!w.observe(true, "active"));
-        CHECK(!w.needsRestart());
+        CHECK(!w.arrived());
     }
     // Needs funds, then active: also a notice.
     {
-        RestartWatch w;
+        ArrivalWatch w;
         CHECK(!w.observe(true, "topup"));
         CHECK(w.observe(true, "active"));
     }
     // No node yet, then a node that comes up with a membership: no notice.
     {
-        RestartWatch w;
+        ArrivalWatch w;
         CHECK(!w.observe(false, "notStarted"));
         CHECK(!w.observe(true, "active"));
     }
@@ -232,7 +232,7 @@ int main()
     otherNetworkAndNoNode();
     refusalsFromModule();
     followRecords();
-    restartWatch();
+    arrivalWatch();
     if (failures) {
         std::fprintf(stderr, "%d gift link check(s) failed\n", failures);
         return 1;

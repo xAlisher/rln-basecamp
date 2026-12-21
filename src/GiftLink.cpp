@@ -252,26 +252,26 @@ QString shortPeer(const QString& peer)
     return peer.size() > 14 ? peer.left(6) + QStringLiteral("…") + peer.right(6) : peer;
 }
 
-bool RestartWatch::observe(bool nodeReady, const QString& messagingKind)
+bool ArrivalWatch::observe(bool nodeReady, const QString& messagingKind)
 {
     const bool messagingActive = messagingKind == QLatin1String("active");
     const bool without = messagingKind == QLatin1String("automatic") || messagingKind == QLatin1String("topup")
                          || messagingKind == QLatin1String("refused");
     if (!nodeReady) {
         // The node stopped (or there is none): a node that comes back takes up what is there.
-        m_seenNode = m_seenInactive = m_needsRestart = false;
+        m_seenNode = m_seenInactive = m_arrived = false;
         return false;
     }
     if (!m_seenNode) {
         m_seenNode = true;
         m_seenInactive = without;
-        return m_needsRestart;
+        return m_arrived;
     }
     if (without)
         m_seenInactive = true;
     else if (messagingActive && m_seenInactive)
-        m_needsRestart = true;
-    return m_needsRestart;
+        m_arrived = true;
+    return m_arrived;
 }
 
 }  // namespace rln_gift

@@ -50,7 +50,7 @@ private:
     QTimer* m_timer = nullptr;
     QHash<QString, qint64> m_delegatingSinceMs;  // registry -> when this app first saw it delegating
     rln_status::NoMembershipHold m_noMembership;  // registry -> when it first read "No membership"
-    rln_gift::RestartWatch m_restart;
+    rln_gift::ArrivalWatch m_arrival;
     bool m_nodeReady = false;           // the last rlnState read was Ready
     rln_status::Scope m_scope;          // the node's Messaging registry and identifier (when Ready)
     QString m_messagingKind;            // the Messaging row's kind, last read

@@ -28,7 +28,7 @@ class RlnUiBackend
     PROP(QVariantMap gift READONLY)
     // The Messaging membership turned active while the messaging node kept running: apps can send
     // once Basecamp restarts (Delivery takes up a membership when its node starts).
-    PROP(bool restartNeeded=false READONLY)
+    PROP(bool justActive=false READONLY)
 
     SLOT(void refresh())
     // Check a pasted link; sends nothing.

@@ -1,6 +1,6 @@
 #pragma once
 
-// Gift links, the refusals a redeem can end in, and the restart notice: plain functions over QtCore,
+// Gift links, the refusals a redeem can end in, and the "you can send now" notice: plain functions over QtCore,
 // so tests/run-unit.sh covers every path without a running Basecamp.
 //
 // A gift link is made by RLN Gifter (https://github.com/vpavlin/rln-gifter-basecamp):
@@ -78,24 +78,25 @@ QString plain(const QString& untrusted, int max);
 // A peer id cut to its ends, for "where it came from".
 QString shortPeer(const QString& peer);
 
-// The restart notice (Delivery takes up a membership when its node starts). It is shown only when
-// this app SAW the Messaging membership turn active while the same node kept running: not on a
-// Basecamp that started with the membership already active, and gone once the node stopped
-// (rlnState left Ready) and came back.
-class RestartWatch
+// The "you can send now" notice. Delivery 0.4.2 asks rln_module for the membership on every proof,
+// so one that turns active is used at once, with no restart (seen: a Chat message sent right after a
+// gift was proved and delivered). The notice is shown only when this app SAW the Messaging
+// membership turn active while the same node kept running: not on a Basecamp that started with the
+// membership already active, and gone once the node stopped (rlnState left Ready) and came back.
+class ArrivalWatch
 {
 public:
     // One poll: whether the node is Ready, and the Messaging row's kind (RlnStatus.h). Only a row
     // that clearly has none (automatic, topup, refused) counts as "without": a first read that says
     // "checking" or "unknown" on a Basecamp that starts with a membership must not raise the notice.
-    // Returns needsRestart().
+    // Returns arrived().
     bool observe(bool nodeReady, const QString& messagingKind);
-    bool needsRestart() const { return m_needsRestart; }
+    bool arrived() const { return m_arrived; }
 
 private:
     bool m_seenNode = false;        // a Ready node has been seen since the last stop
     bool m_seenInactive = false;    // ...and on it, Messaging not active
-    bool m_needsRestart = false;
+    bool m_arrived = false;
 };
 
 }  // namespace rln_gift

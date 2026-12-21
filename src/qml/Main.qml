@@ -31,7 +31,7 @@ Rectangle {
     readonly property var asked: root.ready ? root.backend.asked : ({})
     // A pasted gift link and its redeem: {state, gifter, peerShort, addr, rate, kind, title, message}.
     property var gift: root.ready ? root.backend.gift : ({})
-    property bool restartNeeded: root.ready && root.backend.restartNeeded
+    property bool justActive: root.ready && root.backend.justActive
     readonly property bool messagingActive: (root.messagingRow.kind ?? "") === "active"
     // U5: nothing is shown until the first read finished.
     readonly property bool loaded: root.checkedAtMs > 0 || root.messagingRow.kind !== undefined
@@ -176,16 +176,15 @@ Rectangle {
                 wrapMode: Text.WordWrap
             }
 
-            // A membership that turned active while the messaging node kept running: Delivery takes it
-            // up when its node starts, so sending works after a restart. Shown only when the backend
-            // saw that happen (RestartWatch), never on a guess.
+            // A membership that turned active while this app watched (ArrivalWatch): say apps can send.
+            // Delivery asks the RLN module on every message, so no restart is needed.
             LogosNotice {
-                objectName: "rlnRestartNotice"
+                objectName: "rlnSendNowNotice"
                 Layout.fillWidth: true
-                visible: root.restartNeeded
-                severity: LogosNotice.Warning
-                title: qsTr("Restart Basecamp to start sending")
-                message: qsTr("Your membership is active, but the messaging node only picks up a membership when it starts. Quit Basecamp and open it again; then apps can send.")
+                visible: root.justActive
+                severity: LogosNotice.Success
+                title: qsTr("Membership active: apps can send now")
+                message: qsTr("The messaging node checks the membership for every message it sends, so there's nothing to restart.")
             }
 
             // Both rows wait for the same account: say the total once, with the address.

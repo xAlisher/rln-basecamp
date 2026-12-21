@@ -213,7 +213,7 @@ void RlnUiBackend::publish(const QVariantMap& messaging, const QVariantMap& mixI
 void RlnUiBackend::show(const QVariantMap& messaging, const QVariantMap& mix)
 {
     m_messagingKind = messaging.value(QStringLiteral("kind")).toString();
-    setRestartNeeded(m_restart.observe(m_nodeReady, m_messagingKind));
+    setJustActive(m_arrival.observe(m_nodeReady, m_messagingKind));
     followGift(messaging);
     setMessaging(messaging);
     setMix(mix);
