@@ -16,5 +16,9 @@ class RlnUiBackend
     // A read is in flight.
     PROP(bool checking=false READONLY)
 
+    // Someone asked for a membership through the intent rln.membership.get (Basecamp, from the
+    // RLN module's notification): {requester, network, reason}. Empty when nobody asked.
+    PROP(QVariantMap asked READONLY)
+
     SLOT(void refresh())
 }

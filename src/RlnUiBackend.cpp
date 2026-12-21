@@ -54,6 +54,25 @@ void RlnUiBackend::onContextReady()
     refresh();
 }
 
+QString RlnUiBackend::deliver(const QString& dispatch, const QString& intent,
+                              const QString& paramsJson, const QString& requester)
+{
+    if (intent != QStringLiteral("rln.membership.get"))
+        return QStringLiteral("{\"ok\":false}");
+    const QJsonObject params = QJsonDocument::fromJson(paramsJson.toUtf8()).object();
+    setAsked({{QStringLiteral("requester"), requester},
+              {QStringLiteral("network"), params.value(QStringLiteral("network")).toString()},
+              {QStringLiteral("reason"), params.value(QStringLiteral("reason")).toString()}});
+    refresh();
+    // The answer is "shown": the status screen is open on it. Getting the membership is the
+    // node's own work; this app shows its progress.
+    if (isContextReady())
+        modules().bind_intents(QStringLiteral("intents_module"))
+            .respondAsync(dispatch, true, QStringLiteral("{\"shown\":true}"), QString(),
+                          [](QString) {}, Timeout(10000));
+    return QStringLiteral("{\"ok\":true}");
+}
+
 void RlnUiBackend::refresh()
 {
     if (!isContextReady() || checking())

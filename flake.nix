@@ -7,8 +7,12 @@
   };
 
   inputs = {
-    # The builder rev logos-blockchain-ui builds its backend:module app with (runs on Basecamp 0.4.x).
-    logos-module-builder.url = "github:logos-co/logos-module-builder/a648b359eea0ac15f9928be825f3842caf5b1c13";
+    # The builder intents_module itself builds with (logos-intents-module 76b1901, what the
+    # experiments Basecamp on 0.4.1 ships): its backend glue answers intents_module's deliver()
+    # for an app that `provides` an intent (here rln.membership.get).
+    logos-module-builder.url = "github:logos-co/logos-module-builder/c1572d8fab858151e2547c752a856dc96215c290";
+    logos-intents-module.url = "github:logos-co/logos-intents-module/76b1901b9dd6d76991ba58c1bdae78708354a8b8";
+    logos-intents-module.inputs.logos-module-builder.follows = "logos-module-builder";
     nix-bundle-lgx.url = "github:logos-co/nix-bundle-lgx";
 
     # Dependencies, keyed by module name: the builder reads each one's LIDL contract and generates
@@ -26,6 +30,5 @@
       src = ./.;
       configFile = ./metadata.json;
       flakeInputs = inputs;
-      excludeSystems = [ "x86_64-windows" ];
     };
 }

@@ -27,6 +27,8 @@ Rectangle {
     property var shared: root.ready ? root.backend.sharedTopUp : ({})
     readonly property real checkedAtMs: root.ready ? root.backend.checkedAtMs : 0
     readonly property bool checking: root.ready && root.backend.checking
+    // Someone asked for a membership (the intent rln.membership.get): {requester, network, reason}.
+    readonly property var asked: root.ready ? root.backend.asked : ({})
     // U5: nothing is shown until the first read finished.
     readonly property bool loaded: root.checkedAtMs > 0 || root.messagingRow.kind !== undefined
 
@@ -67,6 +69,32 @@ Rectangle {
 
             Item {
                 Layout.preferredHeight: Theme.spacing.small
+            }
+
+            // Opened by a request for rln.membership.get: say who asked and why, above the status.
+            Rectangle {
+                objectName: "rlnAsked"
+                visible: (root.asked.requester || "") !== ""
+                Layout.fillWidth: true
+                implicitHeight: askedText.implicitHeight + 2 * Theme.spacing.medium
+                radius: Theme.spacing.radiusLarge
+                color: Theme.palette.backgroundSecondary
+                border.width: Theme.size.borderWidth
+                border.color: Theme.palette.border
+                LogosText {
+                    id: askedText
+                    anchors.fill: parent
+                    anchors.margins: Theme.spacing.medium
+                    wrapMode: Text.WordWrap
+                    text: {
+                        const who = root.asked.requester === "main_ui" ? qsTr("Basecamp") : (root.asked.requester || "")
+                        const why = root.asked.reason === "allocator_timeout" ? qsTr("the allocator did not answer")
+                                  : root.asked.reason === "no_membership" ? qsTr("there is no membership yet")
+                                  : (root.asked.reason || "")
+                        return why !== "" ? qsTr("%1 asked for a membership: %2. Its progress is below.").arg(who).arg(why)
+                                          : qsTr("%1 asked for a membership. Its progress is below.").arg(who)
+                    }
+                }
             }
 
             // Refresh sits beside the heading, or under it on a phone-wide page so the heading
